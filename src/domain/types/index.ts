@@ -120,6 +120,8 @@ export interface SeaServiceRecord {
 
 export type ExpenseCategory = "hotel" | "transfer" | "visa" | "meal" | "baggage" | "other";
 
+export type ExpenseStatus = "pending" | "approved" | "partial" | "rejected";
+
 export interface TravelExpense {
   id: string;
   crewId: string;
@@ -129,7 +131,35 @@ export interface TravelExpense {
   amount: number;
   currency: "USD" | "EUR" | "TRY";
   note?: string;
+  /** Fiş/fatura fotoğrafı veya PDF'i. Yoksa elle girilmiştir. */
+  receipt?: AttachedFile;
+  /** Eski alan: yalnızca dosya adı */
   receiptName?: string;
+  /** Masrafı giren kişi (kaptan veya personelin kendisi) */
+  submittedByUserId?: string;
+  submittedByName?: string;
+  status: ExpenseStatus;
+  approvedAmount?: number;
+  approvedCurrency?: "USD" | "EUR" | "TRY";
+  reviewNote?: string;
+  reviewedAt?: string;
+  reviewedBy?: string;
+  /** Onaylanınca maaşa eklenen kalem */
+  payrollItemId?: string;
+  createdAt: string;
+}
+
+/** Maaş hesabına eklenecek kalemler (Faz 5 bordro modülü bunları kullanır) */
+export interface PayrollItem {
+  id: string;
+  crewId: string;
+  type: "travel_expense";
+  /** YYYY-MM: hangi ayın maaşına eklenecek */
+  period: string;
+  amount: number;
+  currency: "USD" | "EUR" | "TRY";
+  description: string;
+  sourceExpenseId?: string;
   createdAt: string;
 }
 
@@ -158,7 +188,11 @@ export interface IsmDocument {
 /** Kontrat dosyası (imzalı PDF/görsel) */
 export interface AttachedFile {
   name: string;
-  /** Küçük dosyalar demo için tarayıcıda saklanır */
+  /** Tarayıcı dosya deposundaki (IndexedDB) kimlik */
+  fileId?: string;
+  mimeType?: string;
+  size?: number;
+  /** Eski küçük dosyalar (geriye uyumluluk) */
   dataUrl?: string;
 }
 
@@ -203,9 +237,28 @@ export interface Contract {
   basicWage: number;
   currency: "USD" | "EUR";
   status: "draft" | "active" | "ended";
+  /** Eski tek dosya alanı (Faz 2 ilk sürüm) */
   signedFile?: AttachedFile;
+  /** Çift taraflı imza: ofis imzalar → gemiye gider → personel imzalı döner */
+  signing?: ContractSigning;
+  /** Bu kontrat bir uzatma ise asıl kontrat */
+  extendsContractId?: string;
+  /** Bu kontrat uzatıldıysa yeni kontrat */
+  extendedByContractId?: string;
   createdAt?: string;
 }
+
+export interface ContractSigning {
+  officeFile?: AttachedFile;
+  officeSignedAt?: string;
+  officeSignedBy?: string;
+  crewFile?: AttachedFile;
+  crewSignedAt?: string;
+  crewUploadedBy?: string;
+}
+
+/** preparing: ofis imzası yok · at_vessel: gemide personel imzası bekleniyor · valid: iki imza tamam */
+export type SigningStatus = "preparing" | "at_vessel" | "valid";
 
 export type DocumentTypeCode = "passport" | "seamans_book" | "stcw" | "coc" | "medical" | "residence";
 

@@ -1,15 +1,17 @@
 import type { AttachedFile } from "@/domain/types";
+import { putFile } from "@/lib/fileStore";
 
-/** Demo depolama sınırı: tarayıcı belleğini (localStorage) doldurmamak için */
-export const MAX_INLINE_BYTES = 1_500_000;
+/** Demo sınırı: tek dosya en fazla 25 MB */
+export const MAX_FILE_BYTES = 25 * 1024 * 1024;
 
-/** Seçilen dosyayı küçükse dataURL olarak, büyükse yalnızca adıyla döndürür */
-export function readAttachedFile(file: File): Promise<AttachedFile> {
-  if (file.size > MAX_INLINE_BYTES) return Promise.resolve({ name: file.name });
-  return new Promise((resolve) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve({ name: file.name, dataUrl: String(reader.result) });
-    reader.onerror = () => resolve({ name: file.name });
-    reader.readAsDataURL(file);
-  });
+/** Seçilen dosyayı tarayıcı dosya deposuna (IndexedDB) kaydeder */
+export async function readAttachedFile(file: File | Blob, name?: string): Promise<AttachedFile> {
+  const fileName = name ?? (file as File).name ?? "dosya";
+  if (file.size > MAX_FILE_BYTES) return { name: fileName, size: file.size, mimeType: file.type };
+  try {
+    const fileId = await putFile(file);
+    return { name: fileName, fileId, mimeType: file.type, size: file.size };
+  } catch {
+    return { name: fileName, size: file.size, mimeType: file.type };
+  }
 }

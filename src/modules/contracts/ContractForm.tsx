@@ -23,7 +23,17 @@ export interface ContractFormData {
 const DEFAULT_PORT: Record<string, string> = { "v-anadolu": "Santos, BR", "v-ege": "Rotterdam, NL" };
 
 /** Gemiye atama + kontrat formu. `existing` verilirse ayrılış planlamasında oluşan planlı görev için kontrat yazılır. */
-export function ContractForm({ data, existing, onCancel, onDone }: { data: ContractFormData; existing?: Assignment; onCancel: () => void; onDone: () => void }) {
+export function ContractForm({
+  data,
+  existing,
+  onCancel,
+  onDone,
+}: {
+  data: ContractFormData;
+  existing?: Assignment;
+  onCancel: () => void;
+  onDone: () => void;
+}) {
   const { t, locale } = useI18n();
 
   // Gemide veya planlı görevi olmayan personel atanabilir
@@ -176,7 +186,7 @@ export function ContractForm({ data, existing, onCancel, onDone }: { data: Contr
         </Field>
         <div className="grid grid-cols-[1fr,90px] gap-2">
           <Field label={t("contracts.wage")}>
-            <Input type="number" min={1} step={50} value={wage} onChange={(e) => setWage(Number(e.target.value))} required />
+            <Input type="number" min={1} step="any" value={wage} onChange={(e) => setWage(Number(e.target.value))} required />
           </Field>
           <Field label={t("profile.currency")}>
             <Select value={currency} onChange={(e) => setCurrency(e.target.value as Contract["currency"])}>
@@ -185,7 +195,7 @@ export function ContractForm({ data, existing, onCancel, onDone }: { data: Contr
             </Select>
           </Field>
         </div>
-        <Field label={t("contracts.signedFile")} className="sm:col-span-2" hint={file ? file.name : t("contracts.fileHint")}>
+        <Field label={t("signing.officeFileLabel")} className="sm:col-span-2" hint={file ? file.name : t("contracts.fileHint")}>
           <label className="flex h-9 cursor-pointer items-center gap-2 rounded-md border border-dashed bg-card px-3 text-sm text-muted-foreground hover:bg-muted">
             <Paperclip className="h-4 w-4" />
             {file ? file.name : t("contracts.chooseFile")}

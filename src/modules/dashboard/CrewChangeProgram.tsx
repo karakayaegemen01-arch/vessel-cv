@@ -13,17 +13,7 @@ type SortKey = "date" | "rank" | "vessel";
 
 const selectClass = "h-8 rounded-md border bg-card px-2 text-xs";
 
-export function CrewChangeProgram({
-  assignments,
-  crew,
-  ranks,
-  vessels,
-}: {
-  assignments: Assignment[];
-  crew: CrewMember[];
-  ranks: Rank[];
-  vessels: Vessel[];
-}) {
+export function CrewChangeProgram({ assignments, crew, ranks, vessels }: { assignments: Assignment[]; crew: CrewMember[]; ranks: Rank[]; vessels: Vessel[] }) {
   const { t, locale } = useI18n();
   const [sort, setSort] = useState<{ key: SortKey; asc: boolean }>({ key: "date", asc: true });
   const [vesselId, setVesselId] = useState("");
@@ -44,8 +34,7 @@ export function CrewChangeProgram({
     const cmp = {
       date: (a: (typeof base)[0], b: (typeof base)[0]) => a.date.localeCompare(b.date),
       rank: (a: (typeof base)[0], b: (typeof base)[0]) => (rankById.get(a.rankId)?.sortOrder ?? 99) - (rankById.get(b.rankId)?.sortOrder ?? 99),
-      vessel: (a: (typeof base)[0], b: (typeof base)[0]) =>
-        (vesselById.get(a.vesselId)?.name ?? "").localeCompare(vesselById.get(b.vesselId)?.name ?? ""),
+      vessel: (a: (typeof base)[0], b: (typeof base)[0]) => (vesselById.get(a.vesselId)?.name ?? "").localeCompare(vesselById.get(b.vesselId)?.name ?? ""),
     }[sort.key];
     return [...base].sort((a, b) => (sort.asc ? 1 : -1) * cmp(a, b) || a.date.localeCompare(b.date));
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -78,14 +67,14 @@ export function CrewChangeProgram({
         </div>
         <div className="flex gap-2">
           {vessels.length > 1 && (
-          <select value={vesselId} onChange={(e) => setVesselId(e.target.value)} className={selectClass} aria-label={t("dashboard.colVessel")}>
-            <option value="">{t("dashboard.allVessels")}</option>
-            {vessels.map((v) => (
-              <option key={v.id} value={v.id}>
-                {v.name}
-              </option>
-            ))}
-          </select>
+            <select value={vesselId} onChange={(e) => setVesselId(e.target.value)} className={selectClass} aria-label={t("dashboard.colVessel")}>
+              <option value="">{t("dashboard.allVessels")}</option>
+              {vessels.map((v) => (
+                <option key={v.id} value={v.id}>
+                  {v.name}
+                </option>
+              ))}
+            </select>
           )}
           <select value={rankId} onChange={(e) => setRankId(e.target.value)} className={selectClass} aria-label={t("crew.colRank")}>
             <option value="">{t("crew.allRanks")}</option>
@@ -128,9 +117,7 @@ export function CrewChangeProgram({
                   <td className="whitespace-nowrap px-4 py-2.5 text-muted-foreground">{r.port ?? "—"}</td>
                   <td className="px-4 py-2.5 font-medium">{rankById.get(r.rankId)?.code}</td>
                   <td className="whitespace-nowrap px-4 py-2.5">{name(r.offCrewId) ?? <span className="text-muted-foreground">—</span>}</td>
-                  <td className="whitespace-nowrap px-4 py-2.5">
-                    {name(r.onCrewId) ?? <Badge tone="red">{t("dashboard.notDecided")}</Badge>}
-                  </td>
+                  <td className="whitespace-nowrap px-4 py-2.5">{name(r.onCrewId) ?? <Badge tone="red">{t("dashboard.notDecided")}</Badge>}</td>
                 </tr>
               );
             })}

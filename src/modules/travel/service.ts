@@ -1,6 +1,6 @@
 import { notifyDataChanged } from "@/core/events";
 import { getRepositories } from "@/data/provider";
-import type { FlightTicket, TravelExpense } from "@/domain/types";
+import type { FlightTicket } from "@/domain/types";
 
 export async function addTicket(input: Omit<FlightTicket, "id">) {
   const repos = getRepositories();
@@ -27,15 +27,5 @@ export async function addTicket(input: Omit<FlightTicket, "id">) {
 
 export async function removeTicket(id: string) {
   await getRepositories().travel.removeTicket(id);
-  notifyDataChanged();
-}
-
-export async function addExpense(input: Omit<TravelExpense, "id" | "createdAt">) {
-  await getRepositories().travel.createExpense(input);
-  notifyDataChanged();
-}
-
-export async function removeExpense(id: string) {
-  await getRepositories().travel.removeExpense(id);
   notifyDataChanged();
 }

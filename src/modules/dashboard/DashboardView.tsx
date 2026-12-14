@@ -17,6 +17,7 @@ import { daysUntil, formatDate, formatDateTime } from "@/lib/utils";
 import { vesselScope } from "@/modules/scope";
 import { DashboardCharts } from "./DashboardCharts";
 import { CrewChangeProgram } from "./CrewChangeProgram";
+import { DashboardGrid, type DashboardWidget } from "./DashboardGrid";
 
 function Kpi({ icon, label, value, tone }: { icon: ReactNode; label: string; value: number; tone: string }) {
   return (
@@ -75,9 +76,7 @@ export function DashboardView() {
   const gaps = reliefNeeded(data.assignments, 15);
 
   // 2) Kontrat bitişi 60 gün
-  const endingContracts = data.contracts
-    .filter((k) => k.status === "active" && daysUntil(k.endDate) <= 60)
-    .sort((a, b) => a.endDate.localeCompare(b.endDate));
+  const endingContracts = data.contracts.filter((k) => k.status === "active" && daysUntil(k.endDate) <= 60).sort((a, b) => a.endDate.localeCompare(b.endDate));
 
   // 3) Sertifika radarı: yalnızca gemideki ve katılım bekleyen personel
   const radarAssignments = [...onboard, ...planned];
@@ -86,85 +85,120 @@ export function DashboardView() {
     .filter((d) => assignmentByCrew.has(d.crewId) && d.status !== "rejected" && isOnRadar(d.expiresAt))
     .sort((a, b) => (a.expiresAt ?? "").localeCompare(b.expiresAt ?? ""));
 
-  return (
-    <>
-      <PageHeader
-        title={t("dashboard.title")}
-        subtitle={scope ? t("dashboard.subtitleMaster", { vessel: vessels[0]?.name ?? "" }) : t("dashboard.subtitle")}
-      />
-
-      <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Kpi icon={<Ship className="h-5 w-5" />} label={t("dashboard.kpiVessels")} value={vessels.length} tone="bg-sky-100 text-sky-700 dark:bg-sky-900/40 dark:text-sky-300" />
-        <Kpi icon={<Users className="h-5 w-5" />} label={t("dashboard.kpiOnboard")} value={onboard.length} tone="bg-indigo-100 text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-300" />
-        <Kpi
-          icon={<UserCheck className="h-5 w-5" />}
-          label={scope ? t("dashboard.plannedJoins") : t("dashboard.kpiOnLeave")}
-          value={scope ? planned.length : data.crew.filter((c) => c.status === "on_leave" || c.status === "available").length}
-          tone="bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300"
-        />
-        <Kpi icon={<FileWarning className="h-5 w-5" />} label={t("dashboard.kpiExpiring")} value={radarDocs.length} tone="bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300" />
-      </div>
-
-      {!scope && (
-        <DashboardCharts vessels={vessels} assignments={data.assignments} contracts={data.contracts} documents={data.documents} ranks={data.ranks} />
-      )}
-
-      <div className="grid gap-4 xl:grid-cols-2">
-        <CrewChangeProgram assignments={data.assignments} crew={data.crew} ranks={data.ranks} vessels={vessels} />
-
-        {!scope && (
-          <Card className="xl:col-span-2">
-            <CardHeader>
-              <div>
-                <CardTitle>
-                  <Send className="h-4 w-4 text-amber-500" />
-                  {t("dashboard.masterRequests")}
-                  {masterRequests.length > 0 && (
-                    <span className="rounded-full bg-amber-500 px-2 py-0.5 text-xs font-semibold text-white">{masterRequests.length}</span>
+  const widgets: DashboardWidget[] = [
+    {
+      id: "kpis",
+      title: t("dashLayout.w.kpis"),
+      wide: true,
+      node: (
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <Kpi
+            icon={<Ship className="h-5 w-5" />}
+            label={t("dashboard.kpiVessels")}
+            value={vessels.length}
+            tone="bg-sky-100 text-sky-700 dark:bg-sky-900/40 dark:text-sky-300"
+          />
+          <Kpi
+            icon={<Users className="h-5 w-5" />}
+            label={t("dashboard.kpiOnboard")}
+            value={onboard.length}
+            tone="bg-indigo-100 text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-300"
+          />
+          <Kpi
+            icon={<UserCheck className="h-5 w-5" />}
+            label={scope ? t("dashboard.plannedJoins") : t("dashboard.kpiOnLeave")}
+            value={scope ? planned.length : data.crew.filter((c) => c.status === "on_leave" || c.status === "available").length}
+            tone="bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300"
+          />
+          <Kpi
+            icon={<FileWarning className="h-5 w-5" />}
+            label={t("dashboard.kpiExpiring")}
+            value={radarDocs.length}
+            tone="bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300"
+          />
+        </div>
+      ),
+    },
+    ...(!scope
+      ? [
+          {
+            id: "charts",
+            title: t("dashLayout.w.charts"),
+            node: <DashboardCharts vessels={vessels} assignments={data.assignments} contracts={data.contracts} documents={data.documents} ranks={data.ranks} />,
+          },
+        ]
+      : []),
+    {
+      id: "crewChange",
+      title: t("dashLayout.w.crewChange"),
+      wide: true,
+      node: <CrewChangeProgram assignments={data.assignments} crew={data.crew} ranks={data.ranks} vessels={vessels} />,
+    },
+    ...(!scope
+      ? [
+          {
+            id: "masterRequests",
+            title: t("dashLayout.w.masterRequests"),
+            node: (
+              <Card>
+                <CardHeader>
+                  <div>
+                    <CardTitle>
+                      <Send className="h-4 w-4 text-amber-500" />
+                      {t("dashboard.masterRequests")}
+                      {masterRequests.length > 0 && (
+                        <span className="rounded-full bg-amber-500 px-2 py-0.5 text-xs font-semibold text-white">{masterRequests.length}</span>
+                      )}
+                    </CardTitle>
+                    <p className="mt-0.5 text-xs text-muted-foreground">{t("dashboard.masterRequestsHint")}</p>
+                  </div>
+                </CardHeader>
+                <CardContent>
+                  {masterRequests.length === 0 ? (
+                    <p className="text-sm text-muted-foreground">{t("dashboard.masterRequestsNone")}</p>
+                  ) : (
+                    <ul className="divide-y">
+                      {masterRequests.map((r) => {
+                        const a = data.assignments.find((x) => x.crewId === r.crewId && x.status === "onboard");
+                        return (
+                          <li key={r.id}>
+                            <Link
+                              href={a ? `/office/fleet/${a.vesselId}` : "/office/fleet"}
+                              className="flex flex-wrap items-center justify-between gap-2 rounded-md px-2 py-2.5 text-sm hover:bg-muted/50"
+                            >
+                              <div className="min-w-0">
+                                <p className="font-medium">
+                                  {crewName(r.crewId)}{" "}
+                                  <span className="text-muted-foreground">· {rankCode(a?.rankId ?? crewById.get(r.crewId)?.rankId ?? "")}</span>
+                                  {a && <span className="text-muted-foreground"> · {vesselById.get(a.vesselId)?.name}</span>}
+                                </p>
+                                <p className="text-xs text-muted-foreground">
+                                  {r.masterReason && t(`masterRequest.reasons.${r.masterReason}`)}
+                                  {r.note && ` · ${r.note}`}
+                                </p>
+                              </div>
+                              <div className="text-right text-xs text-muted-foreground">
+                                <p>
+                                  {t("fleet.detail.requestedDate")}: <span className="font-medium text-foreground">{formatDate(r.requestedDate, locale)}</span>
+                                </p>
+                                <p>{formatDateTime(r.createdAt, locale)}</p>
+                              </div>
+                            </Link>
+                          </li>
+                        );
+                      })}
+                    </ul>
                   )}
-                </CardTitle>
-                <p className="mt-0.5 text-xs text-muted-foreground">{t("dashboard.masterRequestsHint")}</p>
-              </div>
-            </CardHeader>
-            <CardContent>
-              {masterRequests.length === 0 ? (
-                <p className="text-sm text-muted-foreground">{t("dashboard.masterRequestsNone")}</p>
-              ) : (
-                <ul className="divide-y">
-                  {masterRequests.map((r) => {
-                    const a = data.assignments.find((x) => x.crewId === r.crewId && x.status === "onboard");
-                    return (
-                      <li key={r.id}>
-                        <Link
-                          href={a ? `/office/fleet/${a.vesselId}` : "/office/fleet"}
-                          className="flex flex-wrap items-center justify-between gap-2 rounded-md px-2 py-2.5 text-sm hover:bg-muted/50"
-                        >
-                          <div className="min-w-0">
-                            <p className="font-medium">
-                              {crewName(r.crewId)} <span className="text-muted-foreground">· {rankCode(a?.rankId ?? crewById.get(r.crewId)?.rankId ?? "")}</span>
-                              {a && <span className="text-muted-foreground"> · {vesselById.get(a.vesselId)?.name}</span>}
-                            </p>
-                            <p className="text-xs text-muted-foreground">
-                              {r.masterReason && t(`masterRequest.reasons.${r.masterReason}`)}
-                              {r.note && ` · ${r.note}`}
-                            </p>
-                          </div>
-                          <div className="text-right text-xs text-muted-foreground">
-                            <p>
-                              {t("fleet.detail.requestedDate")}: <span className="font-medium text-foreground">{formatDate(r.requestedDate, locale)}</span>
-                            </p>
-                            <p>{formatDateTime(r.createdAt, locale)}</p>
-                          </div>
-                        </Link>
-                      </li>
-                    );
-                  })}
-                </ul>
-              )}
-            </CardContent>
-          </Card>
-        )}
-
+                </CardContent>
+              </Card>
+            ),
+          },
+        ]
+      : []),
+    {
+      id: "relief",
+      title: t("dashLayout.w.relief"),
+      node: (
         <Card>
           <CardHeader className="flex-col items-start gap-0.5">
             <CardTitle>
@@ -205,7 +239,12 @@ export function DashboardView() {
             )}
           </CardContent>
         </Card>
-
+      ),
+    },
+    {
+      id: "contracts",
+      title: t("dashLayout.w.contracts"),
+      node: (
         <Card>
           <CardHeader>
             <CardTitle>
@@ -235,8 +274,14 @@ export function DashboardView() {
             )}
           </CardContent>
         </Card>
-
-        <Card className="xl:col-span-2">
+      ),
+    },
+    {
+      id: "certs",
+      title: t("dashLayout.w.certs"),
+      wide: true,
+      node: (
+        <Card>
           <CardHeader>
             <div>
               <CardTitle>
@@ -288,7 +333,14 @@ export function DashboardView() {
             </table>
           </CardContent>
         </Card>
-      </div>
+      ),
+    },
+  ];
+
+  return (
+    <>
+      <PageHeader title={t("dashboard.title")} subtitle={scope ? t("dashboard.subtitleMaster", { vessel: vessels[0]?.name ?? "" }) : t("dashboard.subtitle")} />
+      <DashboardGrid storageKey={`vessel-cv:dash:${user?.id ?? "anon"}`} widgets={widgets} />
     </>
   );
 }

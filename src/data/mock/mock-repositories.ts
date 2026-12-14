@@ -128,6 +128,18 @@ export function createMockRepositories(): Repositories {
         ),
       createExpense: (input) => insert(getDb().expenses, { ...input, id: newId("ex"), createdAt: new Date().toISOString() }),
       removeExpense: (id) => removeFrom(getDb().expenses, id),
+      updateExpense: async (id, patch) => delay(patchIn(getDb().expenses, id, patch, "Expense")),
+    },
+    payroll: {
+      listItems: (filter) =>
+        delay(
+          (getDb().payrollItems ?? []).filter((p) => (!filter?.crewId || p.crewId === filter.crewId) && (!filter?.period || p.period === filter.period)),
+        ),
+      createItem: (input) => {
+        const db = getDb();
+        db.payrollItems = db.payrollItems ?? [];
+        return insert(db.payrollItems, { ...input, id: newId("pi"), createdAt: new Date().toISOString() });
+      },
     },
     ism: {
       list: (filter) =>

@@ -15,6 +15,7 @@ import type {
   Rank,
   SafeManningRequirement,
   IsmDocument,
+  PayrollItem,
   SeaServiceRecord,
   TravelExpense,
   User,
@@ -39,6 +40,7 @@ export interface SeedData {
   seaService: SeaServiceRecord[];
   expenses: TravelExpense[];
   ism: IsmDocument[];
+  payrollItems: PayrollItem[];
 }
 
 function day(offset: number) {
@@ -641,6 +643,22 @@ crewSeed.forEach((c, i) => {
   }
 });
 
+// Kontrat imzaları: aktif kontratlar iki taraflı imzalı (geçerli); Kerem'in yeni kontratı gemide imza bekliyor
+contracts.forEach((k) => {
+  if (k.status === "active") {
+    k.signing = {
+      officeFile: { name: `${k.id}-ofis-imzali.pdf` },
+      officeSignedAt: dateTime(-1 - (k.durationMonths * 30), "10:00"),
+      officeSignedBy: "Selin Akın",
+      crewFile: { name: `${k.id}-personel-imzali.pdf` },
+      crewSignedAt: dateTime(-(k.durationMonths * 30) + 2, "15:30"),
+      crewUploadedBy: "Kpt.",
+    };
+  }
+});
+const kerem = contracts.find((k) => k.id === "k-c13");
+if (kerem) kerem.signing = { officeFile: { name: "k-c13-ofis-imzali.pdf" }, officeSignedAt: dateTime(-2, "11:00"), officeSignedBy: "Barış Ercan" };
+
 // Bilet ücretleri
 tickets.forEach((tk, i) => {
   tk.price = 640 + i * 85;
@@ -649,11 +667,16 @@ tickets.forEach((tk, i) => {
 
 // Yol masrafları
 const expenses: TravelExpense[] = [
-  { id: "ex-1", crewId: "c13", assignmentId: "a-c13", category: "hotel", date: day(11), amount: 145, currency: "EUR", note: "Rotterdam, katılış öncesi 1 gece", receiptName: "hotel-rotterdam.pdf", createdAt: dateTime(-2, "14:00") },
-  { id: "ex-2", crewId: "c13", assignmentId: "a-c13", category: "transfer", date: day(12), amount: 60, currency: "EUR", note: "Otel → liman", createdAt: dateTime(-2, "14:05") },
-  { id: "ex-3", crewId: "c11", category: "visa", date: day(-20), amount: 80, currency: "EUR", note: "Schengen vizesi", receiptName: "vize-dekont.jpg", createdAt: dateTime(-25, "09:00") },
-  { id: "ex-4", crewId: "c11", category: "meal", date: day(-11), amount: 35, currency: "EUR", note: "Aktarma bekleme", createdAt: dateTime(-10, "09:00") },
-  { id: "ex-5", crewId: "c16", category: "baggage", date: day(-36), amount: 1200, currency: "TRY", note: "Fazla bagaj", createdAt: dateTime(-34, "09:00") },
+  { id: "ex-1", crewId: "c13", assignmentId: "a-c13", category: "hotel", date: day(-1), amount: 145, currency: "EUR", note: "Rotterdam, katılış öncesi 1 gece", receipt: { name: "hotel-rotterdam.pdf", mimeType: "application/pdf" }, submittedByUserId: "u-c13", submittedByName: "Kerem Yıldız", status: "pending", createdAt: dateTime(-1, "14:00") },
+  { id: "ex-2", crewId: "c13", assignmentId: "a-c13", category: "transfer", date: day(-1), amount: 60, currency: "EUR", note: "Havalimanı → otel taksi", submittedByUserId: "u-c13", submittedByName: "Kerem Yıldız", status: "pending", createdAt: dateTime(-1, "14:05") },
+  { id: "ex-3", crewId: "c11", category: "visa", date: day(-20), amount: 80, currency: "EUR", note: "Schengen vizesi", receipt: { name: "vize-dekont.jpg", mimeType: "image/jpeg" }, submittedByUserId: "u-c11", submittedByName: "Yusuf Doğan", status: "approved", approvedAmount: 80, approvedCurrency: "EUR", reviewedAt: dateTime(-18, "10:00"), reviewedBy: "Selin Akın", payrollItemId: "pi-1", createdAt: dateTime(-25, "09:00") },
+  { id: "ex-4", crewId: "c11", category: "meal", date: day(-11), amount: 35, currency: "EUR", note: "Aktarma bekleme, yemek", submittedByUserId: "u-c11", submittedByName: "Yusuf Doğan", status: "partial", approvedAmount: 20, approvedCurrency: "EUR", reviewNote: "Günlük yemek limiti 20 EUR.", reviewedAt: dateTime(-9, "10:00"), reviewedBy: "Selin Akın", payrollItemId: "pi-2", createdAt: dateTime(-10, "09:00") },
+  { id: "ex-5", crewId: "c03", category: "baggage", date: day(-3), amount: 1200, currency: "TRY", note: "Fazla bagaj (ekipman)", receipt: { name: "bagaj-fis.jpg", mimeType: "image/jpeg" }, submittedByUserId: "u-master", submittedByName: "Kpt. Ahmet Yılmaz", status: "pending", createdAt: dateTime(-2, "09:00") },
+];
+
+const payrollItems: PayrollItem[] = [
+  { id: "pi-1", crewId: "c11", type: "travel_expense", period: day(-18).slice(0, 7), amount: 80, currency: "EUR", description: "Yol masrafı: Vize", sourceExpenseId: "ex-3", createdAt: dateTime(-18, "10:00") },
+  { id: "pi-2", crewId: "c11", type: "travel_expense", period: day(-9).slice(0, 7), amount: 20, currency: "EUR", description: "Yol masrafı: Yemek (kısmi)", sourceExpenseId: "ex-4", createdAt: dateTime(-9, "10:00") },
 ];
 
 // ISM / SMS formları (gemiden ofise)
@@ -791,5 +814,6 @@ export function buildSeed(): SeedData {
     seaService,
     expenses,
     ism,
+    payrollItems,
   });
 }

@@ -13,14 +13,14 @@ import { useI18n } from "@/core/i18n/I18nProvider";
 import type { AttachedFile } from "@/domain/types";
 import { cn, formatDate, formatDateTime, formatMoney } from "@/lib/utils";
 import { AttachedFileViewer } from "@/modules/files/AttachedFileViewer";
-import { ExpenseForm } from "./ExpenseForm";
-import { removeExpense, removeTicket } from "./service";
+import { ExpenseReview } from "@/modules/expenses/ExpenseReview";
+import { removeTicket } from "./service";
 import { TicketForm } from "./TicketForm";
 
 export function TravelView() {
   const { t, locale } = useI18n();
   const [tab, setTab] = useState<"tickets" | "expenses">("tickets");
-  const [form, setForm] = useState<"ticket" | "expense" | null>(null);
+  const [form, setForm] = useState<"ticket" | null>(null);
   const [viewing, setViewing] = useState<AttachedFile | null>(null);
 
   const { data } = useRepoQuery(async (r) => {
@@ -42,11 +42,19 @@ export function TravelView() {
   };
   const vesselOf = (assignmentId?: string) => {
     const a = data.assignments.find((x) => x.id === assignmentId);
-    return a ? data.vessels.find((v) => v.id === a.vesselId)?.name ?? "" : "";
+    return a ? (data.vessels.find((v) => v.id === a.vesselId)?.name ?? "") : "";
   };
   const tickets = [...data.tickets].sort((a, b) => b.departureAt.localeCompare(a.departureAt));
-  const totals = data.expenses.reduce<Record<string, number>>((acc, e) => ({ ...acc, [e.currency]: (acc[e.currency] ?? 0) + e.amount }), {});
-  const ticketTotals = data.tickets.reduce<Record<string, number>>((acc, tk) => (tk.price ? { ...acc, [tk.currency ?? "EUR"]: (acc[tk.currency ?? "EUR"] ?? 0) + tk.price } : acc), {});
+  const totals = data.expenses
+    .filter((e) => e.status === "approved" || e.status === "partial")
+    .reduce<
+      Record<string, number>
+    >((acc, e) => ({ ...acc, [e.approvedCurrency ?? e.currency]: (acc[e.approvedCurrency ?? e.currency] ?? 0) + (e.approvedAmount ?? 0) }), {});
+  const pendingExpenses = data.expenses.filter((e) => e.status === "pending").length;
+  const ticketTotals = data.tickets.reduce<Record<string, number>>(
+    (acc, tk) => (tk.price ? { ...acc, [tk.currency ?? "EUR"]: (acc[tk.currency ?? "EUR"] ?? 0) + tk.price } : acc),
+    {},
+  );
   const nowIso = new Date().toISOString();
 
   return (
@@ -55,16 +63,10 @@ export function TravelView() {
         title={t("travel.title")}
         subtitle={t("travel.subtitle")}
         actions={
-          <div className="flex gap-2">
-            <Button variant="outline" onClick={() => setForm("expense")}>
-              <Receipt className="h-4 w-4" />
-              {t("travel.newExpense")}
-            </Button>
-            <Button onClick={() => setForm("ticket")}>
-              <Plus className="h-4 w-4" />
-              {t("travel.newTicket")}
-            </Button>
-          </div>
+          <Button onClick={() => setForm("ticket")}>
+            <Plus className="h-4 w-4" />
+            {t("travel.newTicket")}
+          </Button>
         }
       />
 
@@ -76,12 +78,20 @@ export function TravelView() {
         <div className="rounded-lg border bg-card p-4">
           <p className="text-xs text-muted-foreground">{t("travel.ticketTotal")}</p>
           <p className="mt-1 text-lg font-semibold">
-            {Object.entries(ticketTotals).map(([c, v]) => formatMoney(v, c, locale)).join(" · ") || "—"}
+            {Object.entries(ticketTotals)
+              .map(([c, v]) => formatMoney(v, c, locale))
+              .join(" · ") || "—"}
           </p>
         </div>
         <div className="rounded-lg border bg-card p-4">
-          <p className="text-xs text-muted-foreground">{t("travel.expenseTotal")}</p>
-          <p className="mt-1 text-lg font-semibold">{Object.entries(totals).map(([c, v]) => formatMoney(v, c, locale)).join(" · ") || "—"}</p>
+          <p className="text-xs text-muted-foreground">
+            {t("travel.expenseTotal")} · <span className="text-amber-600">{t("expenses.pendingCount", { n: pendingExpenses })}</span>
+          </p>
+          <p className="mt-1 text-lg font-semibold">
+            {Object.entries(totals)
+              .map(([c, v]) => formatMoney(v, c, locale))
+              .join(" · ") || "—"}
+          </p>
         </div>
       </div>
 
@@ -153,59 +163,19 @@ export function TravelView() {
           </table>
         </Card>
       ) : (
-        <Card className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead className="bg-muted/50 text-left text-xs text-muted-foreground">
-              <tr>
-                <th className="px-4 py-2.5 font-medium">{t("contracts.crew")}</th>
-                <th className="px-4 py-2.5 font-medium">{t("travel.category")}</th>
-                <th className="px-4 py-2.5 font-medium">{t("travel.date")}</th>
-                <th className="px-4 py-2.5 font-medium">{t("travel.amount")}</th>
-                <th className="px-4 py-2.5 font-medium">{t("travel.note")}</th>
-                <th className="px-4 py-2.5" />
-              </tr>
-            </thead>
-            <tbody className="divide-y">
-              {data.expenses.map((e) => (
-                <tr key={e.id}>
-                  <td className="px-4 py-2.5">
-                    <p className="whitespace-nowrap font-medium">{name(e.crewId)}</p>
-                    <p className="text-xs text-muted-foreground">{vesselOf(e.assignmentId)}</p>
-                  </td>
-                  <td className="px-4 py-2.5">
-                    <Badge>{t(`travel.categories.${e.category}`)}</Badge>
-                  </td>
-                  <td className="whitespace-nowrap px-4 py-2.5">{formatDate(e.date, locale)}</td>
-                  <td className="whitespace-nowrap px-4 py-2.5 font-medium">{formatMoney(e.amount, e.currency, locale)}</td>
-                  <td className="px-4 py-2.5 text-muted-foreground">
-                    {e.note}
-                    {e.receiptName && (
-                      <span className="ml-1 inline-flex items-center gap-1 text-xs">
-                        <Paperclip className="h-3 w-3" />
-                        {e.receiptName}
-                      </span>
-                    )}
-                  </td>
-                  <td className="px-2 py-2.5 text-right">
-                    <Button variant="ghost" size="icon" className="h-7 w-7" aria-label={t("common.delete")} onClick={() => removeExpense(e.id)}>
-                      <Trash2 className="h-3.5 w-3.5 text-muted-foreground" />
-                    </Button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </Card>
+        <ExpenseReview expenses={data.expenses} crew={data.crew} assignments={data.assignments} vessels={data.vessels} />
       )}
 
       {form === "ticket" && (
         <Dialog open onClose={() => setForm(null)} title={<p className="font-semibold">{t("travel.newTicket")}</p>}>
-          <TicketForm {...data} onCancel={() => setForm(null)} onDone={() => { setForm(null); setTab("tickets"); }} />
-        </Dialog>
-      )}
-      {form === "expense" && (
-        <Dialog open onClose={() => setForm(null)} title={<p className="font-semibold">{t("travel.newExpense")}</p>}>
-          <ExpenseForm {...data} onCancel={() => setForm(null)} onDone={() => { setForm(null); setTab("expenses"); }} />
+          <TicketForm
+            {...data}
+            onCancel={() => setForm(null)}
+            onDone={() => {
+              setForm(null);
+              setTab("tickets");
+            }}
+          />
         </Dialog>
       )}
       {viewing && <AttachedFileViewer file={viewing} onClose={() => setViewing(null)} />}

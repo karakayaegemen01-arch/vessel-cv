@@ -9,7 +9,11 @@ export type Permission =
   | "crewchange.request" // kaptanın ayrılış/değişim talebi
   | "crew.contact" // personel ve yakını telefonları
   | "fleet.view"
+  | "contracts.view"
   | "contracts.manage"
+  | "contracts.sign" // gemide personel imzalı kontratı yükleme (kaptan)
+  | "expenses.submit" // masraf girme (kaptan, mürettebat)
+  | "expenses.approve"
   | "travel.manage"
   | "ism.manage"
   | "documents.approve"
@@ -33,7 +37,10 @@ const MATRIX: Record<Role, Permission[] | "*"> = {
     "crew.contact",
     "crewchange.plan",
     "fleet.view",
+    "contracts.view",
     "contracts.manage",
+    "contracts.sign",
+    "expenses.approve",
     "travel.manage",
     "ism.manage",
     "documents.approve",
@@ -44,13 +51,13 @@ const MATRIX: Record<Role, Permission[] | "*"> = {
     "reports.export",
   ],
   // Master yalnızca kendi gemisinin verisini görür (kapsam servis katmanında uygulanır)
-  master: ["dashboard.view", "crew.view", "fleet.view", "crew.sensitive", "crew.contact", "crewchange.request", "ism.manage", "appraisals.write"],
-  crew: ["portal.use"],
+  master: ["contracts.view", "contracts.sign", "expenses.submit", "dashboard.view", "crew.view", "fleet.view", "crew.sensitive", "crew.contact", "crewchange.request", "ism.manage", "appraisals.write"],
+  crew: ["portal.use", "expenses.submit"],
 };
 
 export function can(role: Role, permission: Permission): boolean {
   const granted = MATRIX[role];
-  if (granted === "*") return permission !== "portal.use" && permission !== "crewchange.request";
+  if (granted === "*") return permission !== "portal.use" && permission !== "crewchange.request" && permission !== "expenses.submit";
   return granted.includes(permission);
 }
 

@@ -1,7 +1,7 @@
 // Gemiye atama, kontrat oluşturma ve gemiye katılış (sign-on) iş kuralları.
 import { notifyDataChanged } from "@/core/events";
 import { getRepositories } from "@/data/provider";
-import type { AttachedFile, Contract } from "@/domain/types";
+import type { AttachedFile, Contract, SigningStatus } from "@/domain/types";
 
 export function addMonths(iso: string, months: number) {
   const d = new Date(iso + "T00:00:00");
@@ -43,7 +43,7 @@ export async function assignWithContract(input: AssignInput) {
     basicWage: input.basicWage,
     currency: input.currency,
     status: "draft",
-    signedFile: input.signedFile,
+    signing: input.signedFile ? { officeFile: input.signedFile, officeSignedAt: new Date().toISOString() } : undefined,
     createdAt: new Date().toISOString(),
   });
 
@@ -60,9 +60,7 @@ export async function assignWithContract(input: AssignInput) {
     contractId: contract.id,
     relievesAssignmentId: input.relievesAssignmentId,
   };
-  const assignment = input.existingAssignmentId
-    ? await repos.assignments.update(input.existingAssignmentId, fields)
-    : await repos.assignments.create(fields);
+  const assignment = input.existingAssignmentId ? await repos.assignments.update(input.existingAssignmentId, fields) : await repos.assignments.create(fields);
 
   // Yerine gelinen personelin ayrılış tarihi yoksa katılış gününe eşitle
   if (input.relievesAssignmentId) {
@@ -129,4 +127,103 @@ export async function confirmSignOn(assignmentId: string, date: string) {
     }
   }
   notifyDataChanged();
+}
+
+/* ---------------- Çift taraflı imza ---------------- */
+
+export function signingStatus(k: Contract): SigningStatus {
+  if (k.signing?.officeFile && k.signing?.crewFile) return "valid";
+  if (k.signing?.officeFile) return "at_vessel";
+  return "preparing";
+}
+
+async function notifyUsers(userIds: string[], title: { tr: string; en: string }, body: { tr: string; en: string }, link: string) {
+  const repos = getRepositories();
+  for (const userId of userIds) await repos.notifications.create({ userId, type: "contract", title, body, link });
+}
+
+/** Ofis kendi imzalı kontratı yükler → kontrat gemiye (kaptana) gönderilmiş olur */
+export async function uploadOfficeSigned(k: Contract, file: AttachedFile, by: string) {
+  const repos = getRepositories();
+  await repos.contracts.update(k.id, { signing: { ...k.signing, officeFile: file, officeSignedAt: new Date().toISOString(), officeSignedBy: by } });
+  const [users, crew, vessels] = await Promise.all([repos.users.list(), repos.crew.getById(k.crewId), repos.vessels.list()]);
+  const vessel = vessels.find((v) => v.id === k.vesselId);
+  const name = crew ? `${crew.firstName} ${crew.lastName}` : "";
+  const master = users.filter((u) => u.role === "master" && u.vesselId === k.vesselId).map((u) => u.id);
+  await notifyUsers(
+    master,
+    { tr: `İmza bekleyen kontrat: ${name}`, en: `Contract awaiting signature: ${name}` },
+    {
+      tr: `Ofis imzalı kontrat gemiye gönderildi. Personele imzalatıp imzalı halini sisteme yükleyin.`,
+      en: `The office-signed contract has been sent to the vessel. Have it signed by the crew member and upload it.`,
+    },
+    "/office/contracts",
+  );
+  const crewUser = users.filter((u) => u.crewMemberId === k.crewId && u.role === "crew").map((u) => u.id);
+  await notifyUsers(
+    crewUser,
+    { tr: "Kontratınız imzaya hazır", en: "Your contract is ready to sign" },
+    {
+      tr: `${vessel?.name ?? ""} kontratınız ofis tarafından imzalandı ve kaptana gönderildi.`,
+      en: `Your ${vessel?.name ?? ""} contract was signed by the office and sent to the master.`,
+    },
+    "/portal/home",
+  );
+  notifyDataChanged();
+}
+
+/** Gemiden personel imzalı kontrat yüklenir → iki imza tamam: "Kontrat geçerli" */
+export async function uploadCrewSigned(k: Contract, file: AttachedFile, by: string) {
+  const repos = getRepositories();
+  await repos.contracts.update(k.id, { signing: { ...k.signing, crewFile: file, crewSignedAt: new Date().toISOString(), crewUploadedBy: by } });
+  if (k.signing?.officeFile && k.extendsContractId) await applyExtension({ ...k, signing: { ...k.signing, crewFile: file } });
+  const [users, crew] = await Promise.all([repos.users.list(), repos.crew.getById(k.crewId)]);
+  const name = crew ? `${crew.firstName} ${crew.lastName}` : "";
+  const office = users.filter((u) => u.role === "admin" || u.role === "crewing").map((u) => u.id);
+  await notifyUsers(
+    office,
+    { tr: `Personel imzalı kontrat geldi: ${name}`, en: `Crew-signed contract received: ${name}` },
+    {
+      tr: k.signing?.officeFile ? "İki taraf da imzaladı. Kontrat geçerli." : "Ofis imzası henüz yüklenmedi; işlem açık kalacak.",
+      en: k.signing?.officeFile ? "Both parties signed. The contract is valid." : "Office signature is still missing; the process stays open.",
+    },
+    "/office/contracts",
+  );
+  notifyDataChanged();
+}
+
+/** Uzatma: asıl kontratın bitişinden başlayan yeni kontrat hazırlanır (aynı çift imza akışı) */
+export async function createExtension(old: Contract, months: number, wage: number, currency: Contract["currency"]) {
+  const repos = getRepositories();
+  const start = old.endDate;
+  const ext = await repos.contracts.create({
+    crewId: old.crewId,
+    vesselId: old.vesselId,
+    rankId: old.rankId,
+    startDate: start,
+    endDate: addMonths(start, months),
+    durationMonths: months,
+    basicWage: wage,
+    currency,
+    status: "draft",
+    extendsContractId: old.id,
+    createdAt: new Date().toISOString(),
+  });
+  await repos.contracts.update(old.id, { extendedByContractId: ext.id });
+  notifyDataChanged();
+  return ext;
+}
+
+/** İki imza tamamlanan uzatma devreye girer: görev ve ayrılış tarihi uzar */
+async function applyExtension(ext: Contract) {
+  const repos = getRepositories();
+  const [contracts, assignments] = await Promise.all([repos.contracts.list(), repos.assignments.list()]);
+  const old = contracts.find((x) => x.id === ext.extendsContractId);
+  if (!old) return;
+  const a = assignments.find((x) => x.contractId === old.id && x.status === "onboard");
+  if (a) {
+    await repos.assignments.update(a.id, { contractId: ext.id, plannedSignOffDate: ext.endDate });
+    await repos.contracts.update(old.id, { status: "ended" });
+    await repos.contracts.update(ext.id, { status: "active" });
+  }
 }

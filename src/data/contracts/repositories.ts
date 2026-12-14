@@ -11,6 +11,7 @@ import type {
   CrewMember,
   FlightTicket,
   IsmDocument,
+  PayrollItem,
   Rank,
   SeaServiceRecord,
   TravelExpense,
@@ -74,7 +75,13 @@ export interface ITravelRepository {
   removeTicket(id: string): Promise<void>;
   listExpenses(filter?: { crewId?: string }): Promise<TravelExpense[]>;
   createExpense(expense: Omit<TravelExpense, "id" | "createdAt">): Promise<TravelExpense>;
+  updateExpense(id: string, patch: Partial<Omit<TravelExpense, "id">>): Promise<TravelExpense>;
   removeExpense(id: string): Promise<void>;
+}
+
+export interface IPayrollRepository {
+  listItems(filter?: { crewId?: string; period?: string }): Promise<PayrollItem[]>;
+  createItem(item: Omit<PayrollItem, "id" | "createdAt">): Promise<PayrollItem>;
 }
 
 export interface IIsmRepository {
@@ -110,6 +117,7 @@ export interface Repositories {
   documents: IDocumentRepository;
   travel: ITravelRepository;
   ism: IIsmRepository;
+  payroll: IPayrollRepository;
   announcements: IAnnouncementRepository;
   requests: IRequestRepository;
   notifications: INotificationRepository;

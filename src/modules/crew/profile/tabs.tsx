@@ -14,7 +14,7 @@ import { ageOf, monthsAndDays } from "@/domain/rules/crew";
 import type { Allotment, BankAccount, CrewMember, NextOfKin } from "@/domain/types";
 import { formatDate, formatMoney } from "@/lib/utils";
 import { CrewDocumentsSection } from "@/modules/documents/CrewDocumentsSection";
-import { ContractFileButton } from "@/modules/contracts/ContractFileButton";
+import { SigningCell } from "@/modules/contracts/SigningCell";
 import { EditableCard, InfoGrid } from "./EditableCard";
 import type { CrewProfileData } from "./useCrewProfile";
 
@@ -480,7 +480,7 @@ export function ContractsTab({ data, showWage }: { data: CrewProfileData; showWa
             <th className="px-4 py-2.5 font-medium">{t("contracts.period")}</th>
             {showWage && <th className="px-4 py-2.5 font-medium">{t("fleet.colWage")}</th>}
             <th className="px-4 py-2.5 font-medium">{t("contracts.status")}</th>
-            <th className="px-4 py-2.5 font-medium">{t("contracts.file")}</th>
+            <th className="px-4 py-2.5 font-medium">{t("signing.title")}</th>
           </tr>
         </thead>
         <tbody className="divide-y">
@@ -502,7 +502,7 @@ export function ContractsTab({ data, showWage }: { data: CrewProfileData; showWa
                 )}
               </td>
               <td className="px-4 py-2.5">
-                <ContractFileButton contract={k} />
+                <SigningCell contract={k} />
               </td>
             </tr>
           ))}

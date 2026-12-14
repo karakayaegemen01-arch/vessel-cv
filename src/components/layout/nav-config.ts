@@ -24,6 +24,7 @@ import {
   Users,
   Wallet,
   Send,
+  Receipt,
 } from "lucide-react";
 import type { Permission } from "@/core/rbac/permissions";
 
@@ -39,7 +40,8 @@ export const OFFICE_NAV: NavItem[] = [
   { key: "dashboard", icon: LayoutDashboard, permission: "dashboard.view", phase: 1, group: "operations" },
   { key: "crew", icon: Users, permission: "crew.view", phase: 1, group: "operations" },
   { key: "fleet", icon: Ship, permission: "fleet.view", phase: 1, group: "operations" },
-  { key: "contracts", icon: FileSignature, permission: "contracts.manage", phase: 2, group: "operations" },
+  { key: "contracts", icon: FileSignature, permission: "contracts.view", phase: 2, group: "operations" },
+  { key: "expenses", icon: Receipt, permission: "expenses.submit", phase: 2, group: "operations" },
   { key: "travel", icon: Plane, permission: "travel.manage", phase: 2, group: "operations" },
   { key: "ism", icon: FolderOpen, permission: "ism.manage", phase: 2, group: "operations" },
   { key: "approvals", icon: ClipboardCheck, permission: "documents.approve", phase: 3, group: "operations" },
@@ -72,6 +74,7 @@ export const PORTAL_NAV: PortalNavItem[] = [
   { key: "home", icon: Home, phase: 1, bottom: true },
   { key: "assignments", icon: Briefcase, phase: 3, bottom: true },
   { key: "wallet", icon: Wallet, phase: 5, bottom: true },
+  { key: "expenses", icon: Receipt, phase: 2, bottom: false },
   { key: "documents", icon: FileText, phase: 3, bottom: true },
   { key: "notifications", icon: Bell, phase: 1, bottom: false },
   { key: "portalQms", icon: BookOpenCheck, phase: 3, bottom: false },

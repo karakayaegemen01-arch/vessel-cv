@@ -1,6 +1,9 @@
 "use client";
 
+import { BarChart3 } from "lucide-react";
 import { useTheme } from "next-themes";
+import { useState } from "react";
+import { cn } from "@/lib/utils";
 import { Bar, BarChart, CartesianGrid, Cell, LabelList, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useI18n } from "@/core/i18n/I18nProvider";
@@ -51,6 +54,7 @@ export function DashboardCharts({
 }) {
   const { t, locale } = useI18n();
   const th = useChartTheme();
+  const [view, setView] = useState<"crew" | "certs" | "contracts">("crew");
   const dept = new Map(ranks.map((r) => [r.id, r.department]));
 
   // 1) Gemi bazında gemideki mürettebat (departmana göre)
@@ -88,20 +92,46 @@ export function DashboardCharts({
 
   const axis = { tick: { fill: th.text, fontSize: 12 }, axisLine: false, tickLine: false } as const;
 
+  const views = [
+    { key: "crew", title: t("charts.crewByVessel") },
+    { key: "certs", title: t("charts.certExpiry") },
+    { key: "contracts", title: t("charts.contractEnds") },
+  ] as const;
+
   return (
-    <div className="mb-6 grid gap-4 lg:grid-cols-3">
-      <Card>
-        <CardHeader>
-          <CardTitle>{t("charts.crewByVessel")}</CardTitle>
-        </CardHeader>
-        <CardContent className="h-64 pt-2">
+    <Card>
+      <CardHeader className="flex-wrap">
+        <CardTitle>
+          <BarChart3 className="h-4 w-4 text-primary" />
+          {views.find((v) => v.key === view)?.title}
+        </CardTitle>
+        <div className="flex rounded-md border p-0.5 text-xs">
+          {views.map((v) => (
+            <button
+              key={v.key}
+              onClick={() => setView(v.key)}
+              className={cn("rounded px-2 py-1", view === v.key ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted")}
+            >
+              {t(`charts.short.${v.key}`)}
+            </button>
+          ))}
+        </div>
+      </CardHeader>
+      <CardContent className="h-56 pt-2">
+        {view === "crew" && (
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={byVessel} margin={{ top: 8, right: 8, left: -20, bottom: 0 }} barCategoryGap="30%">
               <CartesianGrid vertical={false} stroke={th.grid} />
               <XAxis dataKey="name" {...axis} />
               <YAxis allowDecimals={false} {...axis} />
               <Tooltip {...th.tooltip} />
-              <Legend itemSorter={null} wrapperStyle={{ fontSize: 12 }} iconType="circle" iconSize={8} formatter={(v) => <span style={{ color: th.text }}>{v}</span>} />
+              <Legend
+                itemSorter={null}
+                wrapperStyle={{ fontSize: 12 }}
+                iconType="circle"
+                iconSize={8}
+                formatter={(v) => <span style={{ color: th.text }}>{v}</span>}
+              />
               {(["deck", "engine", "catering"] as const).map((k, i) => (
                 <Bar
                   key={k}
@@ -117,14 +147,8 @@ export function DashboardCharts({
               ))}
             </BarChart>
           </ResponsiveContainer>
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader>
-          <CardTitle>{t("charts.certExpiry")}</CardTitle>
-        </CardHeader>
-        <CardContent className="h-64 pt-2">
+        )}
+        {view === "certs" && (
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={buckets} margin={{ top: 20, right: 8, left: -20, bottom: 0 }}>
               <CartesianGrid vertical={false} stroke={th.grid} />
@@ -139,14 +163,8 @@ export function DashboardCharts({
               </Bar>
             </BarChart>
           </ResponsiveContainer>
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader>
-          <CardTitle>{t("charts.contractEnds")}</CardTitle>
-        </CardHeader>
-        <CardContent className="h-64 pt-2">
+        )}
+        {view === "contracts" && (
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={months} margin={{ top: 20, right: 8, left: -20, bottom: 0 }}>
               <CartesianGrid vertical={false} stroke={th.grid} />
@@ -158,8 +176,8 @@ export function DashboardCharts({
               </Bar>
             </BarChart>
           </ResponsiveContainer>
-        </CardContent>
-      </Card>
-    </div>
+        )}
+      </CardContent>
+    </Card>
   );
 }
