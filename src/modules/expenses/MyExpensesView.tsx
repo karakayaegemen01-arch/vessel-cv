@@ -12,7 +12,7 @@ import { useRepoQuery } from "@/core/hooks/useRepoQuery";
 import { useI18n } from "@/core/i18n/I18nProvider";
 import { onboardAssignment, plannedAssignment } from "@/domain/rules/crew";
 import type { AttachedFile } from "@/domain/types";
-import { formatDate, formatMoney } from "@/lib/utils";
+import { cn, formatDate, formatMoney } from "@/lib/utils";
 import { AttachedFileViewer } from "@/modules/files/AttachedFileViewer";
 import { masterOnboardVesselId } from "@/modules/fleet/masterAccess";
 import { ExpenseEntryForm } from "./ExpenseEntryForm";
@@ -26,6 +26,8 @@ export function MyExpensesView() {
   // self: kendi masrafı · crew: kaptanın gemideki bir personel adına girdiği masraf
   const [adding, setAdding] = useState<"self" | "crew" | null>(null);
   const [viewing, setViewing] = useState<AttachedFile | null>(null);
+  // Kaptan için iki bölüm: kendi masrafları ve gemideki personelin masrafları
+  const [tab, setTab] = useState<"mine" | "crew">("mine");
 
   const { data } = useRepoQuery(async (r) => {
     const [crew, assignments, expenses] = await Promise.all([r.crew.list(), r.assignments.list(), r.travel.listExpenses()]);
@@ -41,7 +43,11 @@ export function MyExpensesView() {
   const selfOptions = data.crew.filter((c) => c.id === user.crewMemberId);
   const otherCrew = isMaster ? data.crew.filter((c) => vesselCrewIds.has(c.id) && c.id !== user.crewMemberId) : [];
   const crewOptions = adding === "crew" ? otherCrew : selfOptions;
-  const rows = data.expenses.filter((e) => (isMaster ? vesselCrewIds.has(e.crewId) || e.submittedByUserId === user.id : e.crewId === user.crewMemberId));
+  const allRows = data.expenses.filter((e) => (isMaster ? vesselCrewIds.has(e.crewId) || e.submittedByUserId === user.id : e.crewId === user.crewMemberId));
+  const mineRows = allRows.filter((e) => e.crewId === user.crewMemberId);
+  const crewRows = allRows.filter((e) => e.crewId !== user.crewMemberId);
+  const rows = isMaster && tab === "crew" ? crewRows : mineRows;
+  const showName = isMaster && tab === "crew";
   const name = (id: string) => {
     const c = data.crew.find((x) => x.id === id);
     return c ? `${c.firstName} ${c.lastName}` : "";
@@ -82,8 +88,40 @@ export function MyExpensesView() {
         </div>
       )}
 
+      {isMaster && (
+        <div role="tablist" className="mb-4 inline-flex rounded-lg border bg-card p-1">
+          {(
+            [
+              ["mine", t("expenses.tabMine"), mineRows],
+              ["crew", t("expenses.tabCrew"), crewRows],
+            ] as const
+          ).map(([key, label, list]) => {
+            const pending = list.filter((e) => e.status === "pending").length;
+            return (
+              <button
+                key={key}
+                type="button"
+                role="tab"
+                aria-selected={tab === key}
+                onClick={() => setTab(key)}
+                className={cn(
+                  "flex items-center gap-2 rounded-md px-3 py-1.5 text-sm font-medium",
+                  tab === key ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted",
+                )}
+              >
+                {label}
+                <span className={cn("rounded-full px-1.5 text-xs", tab === key ? "bg-primary-foreground/20" : "bg-muted")}>
+                  {list.length}
+                  {pending > 0 && ` · ${t("expenses.pendingShort", { n: pending })}`}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      )}
+
       <div className="space-y-3">
-        {rows.length === 0 && <p className="text-sm text-muted-foreground">{t("expenses.none")}</p>}
+        {rows.length === 0 && <p className="text-sm text-muted-foreground">{showName ? t("expenses.noneCrew") : t("expenses.none")}</p>}
         {rows.map((e) => (
           <Card key={e.id} className="p-4">
             <div className="flex flex-wrap items-start justify-between gap-2">
@@ -93,7 +131,7 @@ export function MyExpensesView() {
                 </p>
                 <p className="text-xs text-muted-foreground">
                   {formatDate(e.date, locale)}
-                  {isMaster && ` · ${name(e.crewId)}`}
+                  {showName && ` · ${name(e.crewId)}`}
                   {e.note && ` · ${e.note}`}
                 </p>
               </div>
@@ -140,7 +178,10 @@ export function MyExpensesView() {
             defaultCrewId={crewOptions[0]?.id ?? ""}
             assignmentFor={(id) => (plannedAssignment(id, data.assignments) ?? onboardAssignment(id, data.assignments))?.id}
             onCancel={() => setAdding(null)}
-            onDone={() => setAdding(null)}
+            onDone={() => {
+              setTab(adding === "crew" ? "crew" : "mine");
+              setAdding(null);
+            }}
           />
         </Dialog>
       )}

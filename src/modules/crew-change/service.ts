@@ -12,6 +12,8 @@ export interface PlanSignOffInput {
   note: string;
   /** Yerine gelecek personel belliyse havuzdan seçilen kişi */
   reliefCrewId?: string;
+  /** Sadece yerine personel atanıyorsa ayrılan kişiye tekrar "ayrılışınız planlandı" bildirimi gitmesin */
+  reliefOnly?: boolean;
 }
 
 const REASON_TEXT: Record<SignOffReason, LocalizedText> = {
@@ -72,7 +74,7 @@ export async function planSignOff(input: PlanSignOffInput) {
 
   // 3) Ayrılan personele bildirim
   const leavingUser = users.find((u) => u.crewMemberId === assignment.crewId && u.role === "crew") ?? users.find((u) => u.crewMemberId === assignment.crewId);
-  if (leavingUser) {
+  if (leavingUser && !input.reliefOnly) {
     await repos.notifications.create({
       userId: leavingUser.id,
       type: "contract",
@@ -139,6 +141,21 @@ export async function planSignOff(input: PlanSignOffInput) {
   }
 
   notifyDataChanged();
+}
+
+/** Değişim programından: ayrılışı belli olan personelin yerine aynı rütbeden personel atar */
+export async function assignRelief(offAssignmentId: string, reliefCrewId: string) {
+  const a = (await getRepositories().assignments.list()).find((x) => x.id === offAssignmentId);
+  if (!a || !a.plannedSignOffDate) throw new Error("Görev bulunamadı");
+  await planSignOff({
+    assignmentId: a.id,
+    signOffDate: a.plannedSignOffDate,
+    port: a.signOffPort ?? "",
+    reason: a.signOffReason ?? "contract_end",
+    note: a.signOffNote ?? "",
+    reliefCrewId,
+    reliefOnly: true,
+  });
 }
 
 const MASTER_REASON_TEXT: Record<MasterRequestReason, LocalizedText> = {

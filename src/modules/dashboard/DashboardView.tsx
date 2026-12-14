@@ -9,6 +9,7 @@ import { PageHeader } from "@/components/shared/PageHeader";
 import { StatusBadge } from "@/components/shared/StatusBadge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useSession } from "@/core/auth/session";
+import { can } from "@/core/rbac/permissions";
 import { useRepoQuery } from "@/core/hooks/useRepoQuery";
 import { useI18n } from "@/core/i18n/I18nProvider";
 import { reliefNeeded } from "@/domain/rules/crew";
@@ -33,7 +34,7 @@ function Kpi({ icon, label, value, tone }: { icon: ReactNode; label: string; val
 }
 
 export function DashboardView() {
-  const { user } = useSession();
+  const { user, role } = useSession();
   const { t, locale } = useI18n();
   const scope = vesselScope(user);
 
@@ -122,13 +123,14 @@ export function DashboardView() {
       id: "crewChange",
       title: t("dashLayout.w.crewChange"),
       wide: true,
-      node: <CrewChangeProgram assignments={data.assignments} crew={data.crew} ranks={data.ranks} vessels={vessels} />,
+      node: <CrewChangeProgram assignments={data.assignments} crew={data.crew} ranks={data.ranks} vessels={vessels} canPlan={can(role, "crewchange.plan")} />,
     },
     ...(!scope
       ? [
           {
             id: "masterRequests",
             title: t("dashLayout.w.masterRequests"),
+            width: "third" as const,
             node: (
               <Card>
                 <CardHeader>
@@ -188,6 +190,7 @@ export function DashboardView() {
     {
       id: "relief",
       title: t("dashLayout.w.relief"),
+      width: scope ? "half" : "third",
       node: (
         <Card>
           <CardHeader className="flex-col items-start gap-0.5">
@@ -234,6 +237,7 @@ export function DashboardView() {
     {
       id: "contracts",
       title: t("dashLayout.w.contracts"),
+      width: scope ? "half" : "third",
       node: (
         <Card>
           <CardHeader>

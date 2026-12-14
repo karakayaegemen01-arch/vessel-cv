@@ -1,6 +1,7 @@
 import type { Assignment } from "@/domain/types";
 import { daysUntil } from "@/lib/utils";
-import { reliefFor } from "./crew";
+import { displayStatus, reliefFor } from "./crew";
+import type { CrewMember } from "@/domain/types";
 
 export interface CrewChangeRow {
   key: string;
@@ -10,6 +11,8 @@ export interface CrewChangeRow {
   rankId: string;
   offCrewId: string | null; // ayrılan
   onCrewId: string | null; // katılan (null = belirlenmedi)
+  /** Ayrılan personelin görevi (yerine personel atamak için) */
+  offAssignmentId: string | null;
 }
 
 /** Önümüzdeki `days` gün içindeki crew change programı (ayrılan ↔ katılan eşleşmeli) */
@@ -30,6 +33,7 @@ export function upcomingCrewChanges(assignments: Assignment[], days = 15): CrewC
       rankId: p.rankId,
       offCrewId: relieved?.crewId ?? null,
       onCrewId: p.crewId,
+      offAssignmentId: relieved?.id ?? null,
     });
   }
 
@@ -45,7 +49,16 @@ export function upcomingCrewChanges(assignments: Assignment[], days = 15): CrewC
       rankId: a.rankId,
       offCrewId: a.crewId,
       onCrewId: relief?.crewId ?? null,
+      offAssignmentId: a.id,
     });
   }
   return rows;
+}
+
+/** Yerine gelebilecek personel: ayrılanla AYNI rütbede, müsait veya izinde (gemide / başka göreve planlı değil) */
+export function reliefCandidates(rankId: string, crew: CrewMember[], assignments: Assignment[], excludeCrewId?: string) {
+  return crew.filter((c) => c.id !== excludeCrewId && c.rankId === rankId).filter((c) => {
+    const s = displayStatus(c, assignments);
+    return s === "available" || s === "on_leave";
+  });
 }

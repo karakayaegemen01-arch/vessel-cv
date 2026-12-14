@@ -5,6 +5,7 @@ import { useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { useI18n } from "@/core/i18n/I18nProvider";
 import { daysOnLeave, displayStatus, reliefFor } from "@/domain/rules/crew";
+import { reliefCandidates } from "@/domain/rules/crewChange";
 import type { Assignment, CrewMember, Rank, SignOffReason } from "@/domain/types";
 import { daysUntil, todayIso } from "@/lib/utils";
 import { planSignOff } from "./service";
@@ -42,21 +43,8 @@ export function SignOffForm({
 
   const rankById = new Map(ranks.map((r) => [r.id, r]));
 
-  // Havuzdan seçilebilecek personel: gemide olmayan ve başka göreve planlanmamış olanlar (önce aynı rütbe)
-  const candidates = useMemo(() => {
-    const pool = crew
-      .filter((c) => c.id !== assignment.crewId)
-      .filter((c) => {
-        const s = displayStatus(c, assignments);
-        return s === "available" || s === "on_leave";
-      })
-      .sort((a, b) => (rankById.get(a.rankId)?.sortOrder ?? 99) - (rankById.get(b.rankId)?.sortOrder ?? 99));
-    return {
-      sameRank: pool.filter((c) => c.rankId === assignment.rankId),
-      others: pool.filter((c) => c.rankId !== assignment.rankId),
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [crew, assignments, assignment]);
+  // Havuzdan seçilebilecek personel: yalnızca ayrılanla aynı rütbedeki müsait / izindeki personel
+  const candidates = useMemo(() => reliefCandidates(assignment.rankId, crew, assignments, assignment.crewId), [crew, assignments, assignment]);
 
   const label = (c: CrewMember) => {
     const leave = daysOnLeave(c.id, assignments);
@@ -154,25 +142,20 @@ export function SignOffForm({
             ))}
           </div>
           {reliefKnown === "yes" && (
-            <select value={reliefCrewId} onChange={(e) => setReliefCrewId(e.target.value)} className={fieldClass}>
-              <option value="">{t("signOff.pickRelief")}</option>
-              {candidates.sameRank.length > 0 && (
-                <optgroup label={t("signOff.sameRank", { rank: rankById.get(assignment.rankId)?.code ?? "" })}>
-                  {candidates.sameRank.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {label(c)}
-                    </option>
-                  ))}
-                </optgroup>
-              )}
-              <optgroup label={t("signOff.otherRanks")}>
-                {candidates.others.map((c) => (
+            candidates.length === 0 ? (
+              <p className="rounded-md bg-amber-50 p-2 text-xs text-amber-800 dark:bg-amber-950/30 dark:text-amber-300">
+                {t("signOff.noSameRank", { rank: rankById.get(assignment.rankId)?.code ?? "" })}
+              </p>
+            ) : (
+              <select value={reliefCrewId} onChange={(e) => setReliefCrewId(e.target.value)} className={fieldClass}>
+                <option value="">{t("signOff.pickRelief")}</option>
+                {candidates.map((c) => (
                   <option key={c.id} value={c.id}>
                     {label(c)}
                   </option>
                 ))}
-              </optgroup>
-            </select>
+              </select>
+            )
           )}
         </fieldset>
       )}

@@ -72,7 +72,8 @@ export function ContractForm({
   };
 
   const onboardOnVessel = data.assignments
-    .filter((a) => a.vesselId === vesselId && a.status === "onboard")
+    // Sadece aynı rütbedeki gemidekilerin yerine geçilebilir
+    .filter((a) => a.vesselId === vesselId && a.status === "onboard" && a.rankId === rankId)
     .filter((a) => !data.assignments.some((p) => p.status === "planned" && p.relievesAssignmentId === a.id && p.id !== existing?.id))
     .sort((a, b) => Number(b.rankId === rankId) - Number(a.rankId === rankId) || (a.plannedSignOffDate ?? "").localeCompare(b.plannedSignOffDate ?? ""));
 

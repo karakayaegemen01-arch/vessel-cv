@@ -1,11 +1,15 @@
 "use client";
 
-import { ArrowDown, ArrowUp, ArrowUpDown, Repeat } from "lucide-react";
+import { ArrowDown, ArrowUp, ArrowUpDown, Repeat, UserPlus } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useI18n } from "@/core/i18n/I18nProvider";
-import { upcomingCrewChanges } from "@/domain/rules/crewChange";
+import { daysOnLeave, displayStatus } from "@/domain/rules/crew";
+import { type CrewChangeRow, reliefCandidates, upcomingCrewChanges } from "@/domain/rules/crewChange";
+import { Button } from "@/components/ui/button";
+import { Dialog } from "@/components/ui/dialog";
+import { assignRelief } from "@/modules/crew-change/service";
 import type { Assignment, CrewMember, Rank, Vessel } from "@/domain/types";
 import { cn, daysUntil, formatDate } from "@/lib/utils";
 
@@ -13,8 +17,24 @@ type SortKey = "date" | "rank" | "vessel";
 
 const selectClass = "h-8 rounded-md border bg-card px-2 text-xs";
 
-export function CrewChangeProgram({ assignments, crew, ranks, vessels }: { assignments: Assignment[]; crew: CrewMember[]; ranks: Rank[]; vessels: Vessel[] }) {
+export function CrewChangeProgram({
+  assignments,
+  crew,
+  ranks,
+  vessels,
+  canPlan = false,
+}: {
+  assignments: Assignment[];
+  crew: CrewMember[];
+  ranks: Rank[];
+  vessels: Vessel[];
+  /** Ofis: "Belirlenmedi"ye tıklayıp yerine gelecek personeli seçebilir */
+  canPlan?: boolean;
+}) {
   const { t, locale } = useI18n();
+  const [picking, setPicking] = useState<CrewChangeRow | null>(null);
+  const [pick, setPick] = useState("");
+  const [saving, setSaving] = useState(false);
   const [sort, setSort] = useState<{ key: SortKey; asc: boolean }>({ key: "date", asc: true });
   const [vesselId, setVesselId] = useState("");
   const [rankId, setRankId] = useState("");
@@ -117,7 +137,28 @@ export function CrewChangeProgram({ assignments, crew, ranks, vessels }: { assig
                   <td className="whitespace-nowrap px-4 py-2.5 text-muted-foreground">{r.port ?? "—"}</td>
                   <td className="px-4 py-2.5 font-medium">{rankById.get(r.rankId)?.code}</td>
                   <td className="whitespace-nowrap px-4 py-2.5">{name(r.offCrewId) ?? <span className="text-muted-foreground">—</span>}</td>
-                  <td className="whitespace-nowrap px-4 py-2.5">{name(r.onCrewId) ?? <Badge tone="red">{t("dashboard.notDecided")}</Badge>}</td>
+                  <td className="whitespace-nowrap px-4 py-2.5">
+                    {name(r.onCrewId) ??
+                      (canPlan && r.offAssignmentId ? (
+                        <button
+                          type="button"
+                          title={t("dashboard.pickRelief")}
+                          onClick={() => {
+                            setPick("");
+                            setPicking(r);
+                          }}
+                          className="group inline-flex items-center gap-1 rounded-full bg-red-100 px-2 py-0.5 text-xs font-medium text-red-700 transition-colors hover:bg-primary hover:text-primary-foreground dark:bg-red-950/50 dark:text-red-300"
+                        >
+                          <span className="group-hover:hidden">{t("dashboard.notDecided")}</span>
+                          <span className="hidden items-center gap-1 group-hover:inline-flex">
+                            <UserPlus className="h-3 w-3" />
+                            {t("dashboard.pickRelief")}
+                          </span>
+                        </button>
+                      ) : (
+                        <Badge tone="red">{t("dashboard.notDecided")}</Badge>
+                      ))}
+                  </td>
                 </tr>
               );
             })}
@@ -131,6 +172,69 @@ export function CrewChangeProgram({ assignments, crew, ranks, vessels }: { assig
           </tbody>
         </table>
       </CardContent>
+      {picking && (
+        <Dialog
+          open
+          onClose={() => setPicking(null)}
+          title={
+            <p className="font-semibold">
+              {t("dashboard.pickReliefTitle", { rank: rankById.get(picking.rankId)?.code ?? "", name: name(picking.offCrewId) ?? "" })}
+            </p>
+          }
+        >
+          {(() => {
+            const options = reliefCandidates(picking.rankId, crew, assignments, picking.offCrewId ?? undefined);
+            return (
+              <div className="space-y-4">
+                <p className="text-sm text-muted-foreground">
+                  {vesselById.get(picking.vesselId)?.name} · {formatDate(picking.date, locale)} · {picking.port ?? "—"}
+                </p>
+                {options.length === 0 ? (
+                  <p className="rounded-md bg-amber-50 p-3 text-sm text-amber-800 dark:bg-amber-950/30 dark:text-amber-300">
+                    {t("signOff.noSameRank", { rank: rankById.get(picking.rankId)?.code ?? "" })}
+                  </p>
+                ) : (
+                  <select
+                    value={pick}
+                    onChange={(e) => setPick(e.target.value)}
+                    className="h-9 w-full rounded-md border bg-card px-3 text-sm"
+                    aria-label={t("signOff.pickRelief")}
+                  >
+                    <option value="">{t("signOff.pickRelief")}</option>
+                    {options.map((c) => {
+                      const leave = daysOnLeave(c.id, assignments);
+                      return (
+                        <option key={c.id} value={c.id}>
+                          {rankById.get(c.rankId)?.code} · {c.firstName} {c.lastName} ·{" "}
+                          {leave !== null ? t("crew.onLeaveDays", { n: leave }) : t(`status.${displayStatus(c, assignments)}`)}
+                        </option>
+                      );
+                    })}
+                  </select>
+                )}
+                <p className="text-xs text-muted-foreground">{t("dashboard.pickReliefHint")}</p>
+                <div className="flex justify-end gap-2">
+                  <Button variant="ghost" onClick={() => setPicking(null)}>
+                    {t("common.cancel")}
+                  </Button>
+                  <Button
+                    disabled={!pick || saving}
+                    onClick={async () => {
+                      setSaving(true);
+                      await assignRelief(picking.offAssignmentId!, pick);
+                      setSaving(false);
+                      setPicking(null);
+                    }}
+                  >
+                    <UserPlus className="h-4 w-4" />
+                    {t("dashboard.assignRelief")}
+                  </Button>
+                </div>
+              </div>
+            );
+          })()}
+        </Dialog>
+      )}
     </Card>
   );
 }
