@@ -301,6 +301,50 @@ const documents: CrewDocument[] = crewSeed.flatMap((c, i) =>
   }),
 );
 
+// Ek sertifikalar (rütbe ve gemi tipine göre)
+const OFFICERS = ["r-mstr", "r-co", "r-2o", "r-3o", "r-ce", "r-2e"];
+const DECK_OFFICERS = ["r-mstr", "r-co", "r-2o", "r-3o"];
+const certTemplates: {
+  key: string;
+  type: DocumentTypeCode;
+  title: string;
+  authority: string;
+  validYears: number | null;
+  applies: (c: CrewSeed) => boolean;
+}[] = [
+  { key: "pscrb", type: "stcw", title: "STCW A-VI/2-1 Proficiency in Survival Craft and Rescue Boats", authority: "T.C. Ulaştırma ve Altyapı Bakanlığı", validYears: 5, applies: () => true },
+  { key: "sec", type: "stcw", title: "STCW A-VI/6-2 Designated Security Duties", authority: "T.C. Ulaştırma ve Altyapı Bakanlığı", validYears: null, applies: () => true },
+  { key: "mfa", type: "stcw", title: "STCW A-VI/4-1 Medical First Aid", authority: "T.C. Ulaştırma ve Altyapı Bakanlığı", validYears: null, applies: () => true },
+  { key: "aff", type: "stcw", title: "STCW A-VI/3 Advanced Fire Fighting", authority: "T.C. Ulaştırma ve Altyapı Bakanlığı", validYears: 5, applies: (c) => OFFICERS.includes(c.rank) },
+  { key: "mcare", type: "stcw", title: "STCW A-VI/4-2 Medical Care", authority: "T.C. Ulaştırma ve Altyapı Bakanlığı", validYears: 5, applies: (c) => ["r-mstr", "r-co"].includes(c.rank) },
+  { key: "coc", type: "coc", title: "Yeterlik Belgesi / Certificate of Competency (CoC)", authority: "T.C. Ulaştırma ve Altyapı Bakanlığı", validYears: 5, applies: (c) => OFFICERS.includes(c.rank) },
+  { key: "goc", type: "coc", title: "GMDSS General Operator's Certificate (GOC)", authority: "T.C. Ulaştırma ve Altyapı Bakanlığı", validYears: 5, applies: (c) => DECK_OFFICERS.includes(c.rank) },
+  { key: "ecdis", type: "stcw", title: "ECDIS Generic Training (IMO 1.27)", authority: "İTÜ Denizcilik Fakültesi", validYears: null, applies: (c) => DECK_OFFICERS.includes(c.rank) },
+  { key: "boct", type: "stcw", title: "STCW A-V/1-1-1 Basic Oil & Chemical Tanker Cargo Operations", authority: "T.C. Ulaştırma ve Altyapı Bakanlığı", validYears: 5, applies: (c) => c.vessel === "v-ege" || c.id === "c13" },
+  { key: "act", type: "stcw", title: "STCW A-V/1-1-3 Advanced Chemical Tanker Cargo Operations", authority: "T.C. Ulaştırma ve Altyapı Bakanlığı", validYears: 5, applies: (c) => (c.vessel === "v-ege" || c.id === "c13") && OFFICERS.includes(c.rank) },
+];
+
+crewSeed.forEach((c, i) => {
+  const base = Math.max(c.docExpiry[2], 300);
+  certTemplates
+    .filter((t) => t.applies(c))
+    .forEach((t, j) => {
+      const expiry = t.validYears ? base + 45 * (j + 1) : null;
+      const issued = expiry !== null ? expiry - (t.validYears as number) * 365 : -(400 + i * 31 + j * 57);
+      documents.push({
+        id: `d-${c.id}-${t.key}`,
+        crewId: c.id,
+        type: t.type,
+        title: t.title,
+        documentNo: `${t.key.toUpperCase()}-${String(30412 + i * 613 + j * 89)}`,
+        issuedAt: day(issued),
+        expiresAt: expiry !== null ? day(expiry) : null,
+        issuingAuthority: t.authority,
+        status: "approved",
+      });
+    });
+});
+
 // İkametgah belgesi onay bekliyor (Faz 3'te onay merkezinde görünecek)
 documents.push({
   id: "d-c03-residence",

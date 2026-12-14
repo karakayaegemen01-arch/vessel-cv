@@ -12,6 +12,7 @@ import { crewAlerts, daysOnboard } from "@/domain/rules/crew";
 import { formatDate, formatDateTime, formatMoney } from "@/lib/utils";
 import { MasterRequestForm } from "@/modules/crew-change/MasterRequestForm";
 import { SignOffForm } from "@/modules/crew-change/SignOffForm";
+import { CrewDocumentsSection } from "@/modules/documents/CrewDocumentsSection";
 import type { FleetData } from "./useFleetData";
 
 function Section({ icon, title, tone, children }: { icon: ReactNode; title: string; tone: string; children: ReactNode }) {
@@ -262,20 +263,7 @@ export function CrewDetailDialog({ assignmentId, data, onClose }: { assignmentId
               </Section>
             )}
 
-            <section className="rounded-lg border p-4">
-              <h3 className="mb-2 text-sm font-semibold">{t("fleet.detail.allDocs")}</h3>
-              <ul className="divide-y text-sm">
-                {docs.map((d) => (
-                  <li key={d.id} className="flex items-center justify-between gap-2 py-2">
-                    <span className="min-w-0">
-                      <span className="block truncate">{d.title}</span>
-                      <span className="font-mono text-xs text-muted-foreground">{d.documentNo}</span>
-                    </span>
-                    <ExpiryChip expiresAt={d.expiresAt} />
-                  </li>
-                ))}
-              </ul>
-            </section>
+            <CrewDocumentsSection docs={docs} crew={crew} />
           </div>
         </>
       )}

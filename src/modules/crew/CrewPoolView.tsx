@@ -24,6 +24,7 @@ import {
   type ServiceBucket,
 } from "@/domain/rules/crew";
 import { formatDate } from "@/lib/utils";
+import { CrewProfileDialog } from "./CrewProfileDialog";
 
 const selectClass = "h-9 rounded-md border bg-card px-3 text-sm";
 
@@ -37,16 +38,18 @@ export function CrewPoolView() {
   const [status, setStatus] = useState<CrewDisplayStatus | "">("");
   const [service, setService] = useState<ServiceBucket | "">("");
   const [regular, setRegular] = useState<"" | "yes" | "no">("");
+  const [selected, setSelected] = useState<string | null>(null);
 
   const { data } = useRepoQuery(async (r) => {
-    const [crew, ranks, assignments, vessels, documents] = await Promise.all([
+    const [crew, ranks, assignments, vessels, documents, contracts] = await Promise.all([
       r.crew.list(),
       r.reference.listRanks(),
       r.assignments.list(),
       r.vessels.list(),
       r.documents.list(),
+      r.contracts.list(),
     ]);
-    return { crew, ranks, assignments, vessels, documents };
+    return { crew, ranks, assignments, vessels, documents, contracts };
   }, []);
 
   // Kaptan yalnızca kendisiyle aynı gemide, aynı dönemde çalışmış personeli görür
@@ -171,7 +174,12 @@ export function CrewPoolView() {
           </thead>
           <tbody className="divide-y">
             {rows.map((r) => (
-              <tr key={r.crew.id} className="hover:bg-muted/40">
+              <tr
+                key={r.crew.id}
+                className="cursor-pointer select-none hover:bg-muted/40"
+                onDoubleClick={() => setSelected(r.crew.id)}
+                title={t("poolDetail.hint")}
+              >
                 <td className="px-4 py-3">
                   <p className="flex items-center gap-1.5 whitespace-nowrap font-medium">
                     {r.crew.firstName} {r.crew.lastName}
@@ -216,6 +224,8 @@ export function CrewPoolView() {
           </tbody>
         </table>
       </Card>
+      <p className="mt-2 text-xs text-muted-foreground">{t("poolDetail.hint")}</p>
+      <CrewProfileDialog crewId={selected} data={data} onClose={() => setSelected(null)} />
     </>
   );
 }

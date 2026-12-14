@@ -113,7 +113,10 @@ export interface Contract {
   status: "draft" | "active" | "ended";
 }
 
-export type DocumentTypeCode = "passport" | "seamans_book" | "stcw" | "medical" | "residence";
+export type DocumentTypeCode = "passport" | "seamans_book" | "stcw" | "coc" | "medical" | "residence";
+
+/** Sertifika sayılan belge tipleri (STCW eğitimleri, yeterlik belgeleri) */
+export const CERTIFICATE_TYPES: DocumentTypeCode[] = ["stcw", "coc"];
 export type DocumentStatus = "pending_review" | "approved" | "rejected" | "expired";
 
 export interface CrewDocument {
@@ -126,6 +129,8 @@ export interface CrewDocument {
   expiresAt: string | null;
   issuingAuthority: string;
   status: DocumentStatus;
+  /** Taranmış belge (görsel/PDF). Yoksa demo tarama gösterilir. */
+  scanUrl?: string;
 }
 
 export interface FlightTicket {
