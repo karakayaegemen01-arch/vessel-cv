@@ -254,8 +254,8 @@ export const tr = {
     seniorityValue: "{m} ay {d} gün",
     rank: "Rütbe",
     currentWage: "Güncel maaş (aylık)",
-    earned: "Bu kontratta hakedişim",
-    earnedHint: "{days} gün × günlük {daily}",
+    earned: "{month} hakedişim",
+    earnedHint: "Bu ay gemide {days} gün × günlük {daily}",
     onLeave: "Şu anda gemide değilsiniz; maaş ve hakediş gemiye katıldığınızda görünür.",
   },
   expiry: {

@@ -71,6 +71,17 @@ export function ageOf(birthDate: string, now: Date = new Date()): number {
   return age;
 }
 
+/** Bu ay içinde gemide geçen gün (ayın 1'i veya katılış gününden bugüne, bugün dahil) */
+export function daysOnboardThisMonth(assignment: Assignment, now: Date = new Date()): number {
+  if (!assignment.signOnDate) return 0;
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
+  const signOn = new Date(assignment.signOnDate + "T00:00:00");
+  const from = signOn > monthStart ? signOn : monthStart;
+  if (from > today) return 0;
+  return Math.round((today.getTime() - from.getTime()) / 86400000) + 1;
+}
+
 /** Gemide geçen gün kadar hakediş (aylık ücret / 30 × gün) */
 export function accruedEarnings(monthlyWage: number, days: number): number {
   return Math.round((monthlyWage / 30) * days);

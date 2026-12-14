@@ -256,8 +256,8 @@ export const en: Messages = {
     seniorityValue: "{m} mo {d} d",
     rank: "Rank",
     currentWage: "Current wage (monthly)",
-    earned: "Earned this contract",
-    earnedHint: "{days} days × daily {daily}",
+    earned: "Earned in {month}",
+    earnedHint: "{days} days onboard this month × daily {daily}",
     onLeave: "You are not onboard; wage and earnings appear once you join a vessel.",
   },
   expiry: {

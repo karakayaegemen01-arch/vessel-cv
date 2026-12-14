@@ -3,7 +3,7 @@
 import { Award, CalendarDays, Wallet } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useI18n } from "@/core/i18n/I18nProvider";
-import { accruedEarnings, ageOf, daysOnboard, monthsAndDays } from "@/domain/rules/crew";
+import { accruedEarnings, ageOf, daysOnboardThisMonth, monthsAndDays } from "@/domain/rules/crew";
 import type { Assignment, Contract, CrewMember, Rank } from "@/domain/types";
 import { formatMoney } from "@/lib/utils";
 
@@ -19,7 +19,8 @@ export function ProfileCard({ member, rank, contract, assignment }: Props) {
   const age = ageOf(member.birthDate);
   const service = monthsAndDays(member.companyJoinDate);
   const onboard = Boolean(assignment && contract);
-  const days = assignment ? daysOnboard(assignment) : 0;
+  const days = assignment ? daysOnboardThisMonth(assignment) : 0;
+  const monthName = new Date().toLocaleDateString(locale === "tr" ? "tr-TR" : "en-GB", { month: "long", year: "numeric" });
   const earned = contract ? accruedEarnings(contract.basicWage, days) : 0;
   const initials = `${member.firstName[0] ?? ""}${member.lastName[0] ?? ""}`;
 
@@ -78,7 +79,7 @@ export function ProfileCard({ member, rank, contract, assignment }: Props) {
             <div className="rounded-lg border border-emerald-500/40 bg-emerald-500/10 p-3">
               <p className="flex items-center gap-1.5 text-xs text-emerald-700 dark:text-emerald-300">
                 <Wallet className="h-3.5 w-3.5" />
-                {t("portal.earned")}
+                {t("portal.earned", { month: monthName })}
               </p>
               <p className="mt-1 text-lg font-semibold text-emerald-700 dark:text-emerald-300">
                 {formatMoney(earned, contract.currency, locale)}
