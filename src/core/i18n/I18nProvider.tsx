@@ -1,5 +1,6 @@
 "use client";
 
+import { storageGet, storageSet } from "@/lib/storage";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import type { Locale } from "@/domain/types";
 import { en } from "./messages/en";
@@ -30,7 +31,7 @@ export function I18nProvider({ children }: { children: ReactNode }) {
   const [locale, setLocaleState] = useState<Locale>("tr");
 
   useEffect(() => {
-    const saved = window.localStorage.getItem(STORAGE_KEY);
+    const saved = storageGet(STORAGE_KEY);
     if (saved === "tr" || saved === "en") setLocaleState(saved);
   }, []);
 
@@ -40,7 +41,7 @@ export function I18nProvider({ children }: { children: ReactNode }) {
 
   const setLocale = useCallback((next: Locale) => {
     setLocaleState(next);
-    window.localStorage.setItem(STORAGE_KEY, next);
+    storageSet(STORAGE_KEY, next);
   }, []);
 
   const t = useCallback(

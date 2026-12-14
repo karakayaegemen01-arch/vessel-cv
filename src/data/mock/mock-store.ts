@@ -2,25 +2,26 @@
 // böylece sayfa yenilense de veri korunur. (Offline senkron katmanı Faz 5'te
 // IndexedDB'ye taşınacak; repository arayüzleri değişmeyecek.)
 import { buildSeed, type SeedData } from "@/data/seed";
+import { storageGet, storageRemove, storageSet } from "@/lib/storage";
 
 const STORAGE_KEY = "vessel-cv:db:v10";
 
 let memory: SeedData | null = null;
 
 function canUseStorage() {
-  return typeof window !== "undefined" && typeof window.localStorage !== "undefined";
+  return typeof window !== "undefined";
 }
 
 export function getDb(): SeedData {
   if (memory) return memory;
   if (canUseStorage()) {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
+    const raw = storageGet(STORAGE_KEY);
     if (raw) {
       try {
         memory = JSON.parse(raw) as SeedData;
         return memory;
       } catch {
-        window.localStorage.removeItem(STORAGE_KEY);
+        storageRemove(STORAGE_KEY);
       }
     }
   }
@@ -31,7 +32,7 @@ export function getDb(): SeedData {
 
 export function persist() {
   if (memory && canUseStorage()) {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(memory));
+    storageSet(STORAGE_KEY, JSON.stringify(memory));
   }
 }
 

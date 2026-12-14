@@ -2,6 +2,7 @@
 
 // Demo oturumu. Telefon + şifre ile giriş (mock) veya Demo Rol Değiştirici ile hızlı geçiş.
 // Faz 6'da bu sağlayıcı Supabase Auth oturumundan beslenecek; useSession() arayüzü değişmeyecek.
+import { storageGet, storageRemove, storageSet } from "@/lib/storage";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { DATA_CHANGED_EVENT, notifyDataChanged } from "@/core/events";
 import { getRepositories } from "@/data/provider";
@@ -35,8 +36,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [version, setVersion] = useState(0);
 
   useEffect(() => {
-    const savedUser = window.localStorage.getItem(USER_KEY);
-    const savedRole = window.localStorage.getItem(ROLE_KEY) as Role | null;
+    const savedUser = storageGet(USER_KEY);
+    const savedRole = storageGet(ROLE_KEY) as Role | null;
     setUserId(savedUser ?? DEFAULT_USER[savedRole && ROLES.includes(savedRole) ? savedRole : "admin"]);
     setBooted(true);
     const onChange = () => setVersion((v) => v + 1);
@@ -54,9 +55,16 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         if (u) setUser(u);
         else {
           // Demo verisi sıfırlandıysa ve hesap artık yoksa yöneticiye dön
-          window.localStorage.removeItem(USER_KEY);
+          storageRemove(USER_KEY);
           setUserId(DEFAULT_USER.admin);
         }
+      })
+      .catch(() => {
+        // Demo verisi okunamadıysa sıfırdan kur ve yöneticiyle devam et
+        storageRemove(USER_KEY);
+        getRepositories()
+          .resetDemoData()
+          .then(() => active && setVersion((v) => v + 1));
       });
     return () => {
       active = false;
@@ -65,7 +73,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   const selectUser = useCallback(
     (id: string) => {
-      window.localStorage.setItem(USER_KEY, id);
+      storageSet(USER_KEY, id);
       if (id === userId) {
         setVersion((v) => v + 1); // aynı hesap: yalnızca tazele
         return;
@@ -78,7 +86,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   const setRole = useCallback(
     (next: Role) => {
-      window.localStorage.setItem(ROLE_KEY, next);
+      storageSet(ROLE_KEY, next);
       selectUser(DEFAULT_USER[next]);
     },
     [selectUser],
@@ -94,7 +102,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       if (found.active === false) return { ok: false, error: "inactive" };
       if (found.passwordHash !== hashPassword(found.id, password)) return { ok: false, error: "wrong_password" };
       const updated = await repos.users.update(found.id, { lastLoginAt: new Date().toISOString() });
-      window.localStorage.setItem(ROLE_KEY, found.role);
+      storageSet(ROLE_KEY, found.role);
       selectUser(found.id);
       return { ok: true, user: updated };
     },
@@ -117,7 +125,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   );
 
   const logout = useCallback(() => {
-    window.localStorage.removeItem(USER_KEY);
+    storageRemove(USER_KEY);
     window.location.href = "/login";
   }, []);
 
