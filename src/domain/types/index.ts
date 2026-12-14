@@ -34,7 +34,7 @@ export interface User {
   lastLoginAt?: string;
 }
 
-export type VesselType = "bulk_carrier" | "chemical_tanker" | "container";
+export type VesselType = "bulk_carrier" | "chemical_tanker" | "oil_tanker" | "container" | "general_cargo" | "lpg_carrier";
 
 export interface Vessel {
   id: string;
@@ -52,6 +52,11 @@ export interface Vessel {
   /** Bağlama / sicil limanı */
   portOfRegistry?: string;
   registryNo?: string;
+  callSign?: string;
+  mmsi?: string;
+  classSociety?: string;
+  /** Filodan çıkarıldı (geçmiş kayıtlar için saklanır, listelerde görünmez) */
+  archived?: boolean;
 }
 
 export interface SafeManningRequirement {
@@ -321,6 +326,18 @@ export interface CrewDocument {
   reviewedBy?: string;
   /** Ret gerekçesi */
   reviewNote?: string;
+  /** Belgeden otomatik okunan bilgiler (Faz 3/4). Onayda identity alanları personelin profiline işlenir. */
+  extracted?: DocumentExtraction;
+}
+
+/** Belge okuyucunun sonucu */
+export interface DocumentExtraction {
+  /** ai: yapay zekâ · mrz: pasaport alt satırları · text: PDF metni / fotoğraf OCR */
+  source: "ai" | "mrz" | "text";
+  person?: { surname?: string; givenNames?: string; birthDate?: string; nationality?: string; sex?: string };
+  identity?: Partial<Pick<CrewIdentity, "nationalId" | "birthPlace" | "fatherName" | "registryPort" | "registryNo">>;
+  /** Güveni düşük alanlar */
+  low: string[];
 }
 
 export interface FlightTicket {
@@ -398,10 +415,16 @@ export interface Message {
 export type ComplaintCategory = "safety" | "harassment" | "food" | "work_hours" | "management" | "other";
 export type ComplaintStatus = "new" | "reviewing" | "closed";
 
-/** Anonim şikayet: gönderen kişiye ait HİÇBİR bilgi saklanmaz (kullanıcı, personel, gemi yok). Yalnızca takip kodu. */
+/**
+ * Anonim şikayet: gönderenin adı, hesabı, personel kaydı veya gemisi saklanmaz.
+ * Yalnızca tek yönlü bir sahip anahtarı (ownerKey = SHA-256) tutulur; böylece gönderen "Şikayetlerim"de kendi şikayetini görür.
+ * Ofis ekranları bu anahtarı hiç kullanmaz; Faz 6'da veritabanı kuralı (RLS) ofisin bu sütunu okumasını da engeller.
+ */
 export interface Complaint {
   id: string;
+  /** Şikayet numarası (ofisin referansı) */
   trackingCode: string;
+  ownerKey?: string;
   category: ComplaintCategory;
   subject: string;
   body: string;

@@ -46,9 +46,15 @@ export interface ICrewRepository {
 }
 
 export interface IVesselRepository {
-  list(): Promise<Vessel[]>;
+  /** Varsayılan: filodaki gemiler. includeArchived ile filodan çıkarılanlar da (geçmiş kayıtlar için) */
+  list(filter?: { includeArchived?: boolean }): Promise<Vessel[]>;
   getById(id: string): Promise<Vessel | null>;
+  create(vessel: Omit<Vessel, "id">): Promise<Vessel>;
+  update(id: string, patch: Partial<Omit<Vessel, "id">>): Promise<Vessel>;
+  remove(id: string): Promise<void>;
   listSafeManning(vesselId?: string): Promise<SafeManningRequirement[]>;
+  /** Geminin kadrosunu (rütbe başına gerekli kişi sayısı) tamamen değiştirir */
+  setSafeManning(vesselId: string, rows: { rankId: string; requiredCount: number }[]): Promise<void>;
 }
 
 export interface IReferenceRepository {
@@ -125,6 +131,8 @@ export interface IMessageRepository {
 export interface IComplaintRepository {
   list(): Promise<Complaint[]>;
   findByCode(code: string): Promise<Complaint | null>;
+  /** Gönderenin kendi şikayetleri (yalnızca portalda, kendi anahtarıyla) */
+  listMine(ownerKey: string): Promise<Complaint[]>;
   create(c: Omit<Complaint, "id" | "createdAt" | "status" | "replies" | "trackingCode">): Promise<Complaint>;
   update(id: string, patch: Partial<Omit<Complaint, "id">>): Promise<Complaint>;
 }

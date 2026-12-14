@@ -2,6 +2,7 @@
 import { notifyDataChanged } from "@/core/events";
 import { getRepositories } from "@/data/provider";
 import type { AttachedFile, ComplaintCategory, ComplaintStatus, CrewRequest, RequestType, User } from "@/domain/types";
+import { sha256 } from "@/lib/sha256";
 import { audienceUsers, notifyUsers, officeUsers, userOfCrew } from "./audience";
 
 // ---------- Duyurular ----------
@@ -169,8 +170,13 @@ export async function markConversationRead(crewId: string, readerIsOffice: boole
 
 // ---------- Anonim şikayet ----------
 
-/** Gönderen bilgisi bilerek alınmaz: bu fonksiyon kullanıcıyı parametre olarak bile almaz. */
-export async function submitComplaint(input: { category: ComplaintCategory; subject: string; body: string }) {
+/** Kullanıcıdan tek yönlü sahip anahtarı: geriye kullanıcıya çevrilemez, yalnızca "Şikayetlerim" için */
+export function complaintOwnerKey(userId: string) {
+  return sha256(`vessel-cv:complaint-owner:${userId}`);
+}
+
+/** Gönderen bilgisi alınmaz; yalnızca tek yönlü sahip anahtarı saklanır. */
+export async function submitComplaint(input: { category: ComplaintCategory; subject: string; body: string; ownerKey: string }) {
   const repos = getRepositories();
   const c = await repos.complaints.create(input);
   const users = await repos.users.list();

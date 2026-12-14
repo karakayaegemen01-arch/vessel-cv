@@ -70,9 +70,24 @@ export function createMockRepositories(): Repositories {
       removeSeaService: (id) => removeFrom(getDb().seaService, id),
     },
     vessels: {
-      list: () => delay(getDb().vessels),
+      list: (filter) => delay(getDb().vessels.filter((v) => filter?.includeArchived || !v.archived)),
       getById: (id) => delay(getDb().vessels.find((v) => v.id === id) ?? null),
+      create: (input) => insert(getDb().vessels, { ...input, id: newId("v") }),
+      update: async (id, patch) => delay(patchIn(getDb().vessels, id, patch, "Vessel")),
+      remove: (id) => {
+        const db = getDb();
+        db.safeManning = db.safeManning.filter((s) => s.vesselId !== id);
+        return removeFrom(db.vessels, id);
+      },
       listSafeManning: (vesselId) => delay(getDb().safeManning.filter((s) => !vesselId || s.vesselId === vesselId)),
+      setSafeManning: async (vesselId, rows) => {
+        const db = getDb();
+        db.safeManning = [
+          ...db.safeManning.filter((s) => s.vesselId !== vesselId),
+          ...rows.filter((r) => r.requiredCount > 0).map((r) => ({ vesselId, rankId: r.rankId, requiredCount: r.requiredCount })),
+        ];
+        persist();
+      },
     },
     reference: {
       listRanks: () => delay([...getDb().ranks].sort((a, b) => a.sortOrder - b.sortOrder)),
@@ -196,7 +211,15 @@ export function createMockRepositories(): Repositories {
       },
     },
     complaints: {
-      list: () => delay([...(getDb().complaints ?? [])].sort((a, b) => b.createdAt.localeCompare(a.createdAt))),
+      // Ofis listesi: sahip anahtarı hiç döndürülmez
+      list: () =>
+        delay(
+          [...(getDb().complaints ?? [])]
+            .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+            .map(({ ownerKey: _ownerKey, ...rest }) => rest),
+        ),
+      listMine: (ownerKey) =>
+        delay([...(getDb().complaints ?? [])].filter((c) => c.ownerKey === ownerKey).sort((a, b) => b.createdAt.localeCompare(a.createdAt))),
       findByCode: (code) => delay((getDb().complaints ?? []).find((c) => c.trackingCode === code.trim().toUpperCase()) ?? null),
       create: (input) => {
         const db = getDb();

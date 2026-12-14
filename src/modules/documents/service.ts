@@ -2,7 +2,7 @@
 // Personelin yüklediği belge "onay bekliyor" olarak girer; profil ve radarlara yalnızca onaylanınca yansır.
 import { notifyDataChanged } from "@/core/events";
 import { getRepositories } from "@/data/provider";
-import type { AttachedFile, CrewDocument, DocumentTypeCode } from "@/domain/types";
+import type { AttachedFile, CrewDocument, CrewIdentity, CrewMember, DocumentExtraction, DocumentTypeCode } from "@/domain/types";
 import { todayIso } from "@/lib/utils";
 import { notifyUsers, officeUsers, userOfCrew } from "@/modules/comms/audience";
 
@@ -17,6 +17,38 @@ export interface DocumentInput {
   file?: AttachedFile;
   /** Yenileme ise eski belge */
   replacesDocumentId?: string;
+  /** Belgeden otomatik okunan ek bilgiler (kişi + profile işlenecek kimlik alanları) */
+  extracted?: DocumentExtraction;
+}
+
+const norm = (s: string) =>
+  s
+    .toLocaleUpperCase("tr-TR")
+    .replace(/İ/g, "I")
+    .replace(/Ş/g, "S")
+    .replace(/Ğ/g, "G")
+    .replace(/Ü/g, "U")
+    .replace(/Ö/g, "O")
+    .replace(/Ç/g, "C")
+    .replace(/[^A-Z]/g, "");
+
+/** Belgedeki kişi bilgisi profil ile uyuşmuyor mu? (ofise uyarı olarak gösterilir) */
+export function personMismatches(x: DocumentExtraction | undefined, crew: CrewMember | null | undefined): ("name" | "birthDate")[] {
+  if (!x?.person || !crew) return [];
+  const out: ("name" | "birthDate")[] = [];
+  const { surname, givenNames, birthDate } = x.person;
+  if (surname && norm(surname) !== norm(crew.lastName)) out.push("name");
+  else if (givenNames && !norm(givenNames).startsWith(norm(crew.firstName).slice(0, 3))) out.push("name");
+  if (birthDate && birthDate !== crew.birthDate) out.push("birthDate");
+  return out;
+}
+
+/** Onayda profile işlenecek kimlik alanları: yalnızca profilde boş olan ya da farklı olanlar */
+export function identityChanges(x: DocumentExtraction | undefined, crew: CrewMember | null | undefined) {
+  if (!x?.identity || !crew) return [] as { key: keyof CrewIdentity; from?: string; to: string }[];
+  return (Object.entries(x.identity) as [keyof CrewIdentity, string | undefined][])
+    .filter(([k, v]) => v && v !== crew.identity?.[k])
+    .map(([k, v]) => ({ key: k, from: crew.identity?.[k], to: v! }));
 }
 
 export async function submitDocument(input: DocumentInput, submittedByUserId: string, submitterName: string) {
@@ -42,7 +74,7 @@ export async function submitDocument(input: DocumentInput, submittedByUserId: st
 export type ReviewPatch = Pick<CrewDocument, "title" | "documentNo" | "issuedAt" | "expiresAt" | "issuingAuthority">;
 
 /** Onay: yenilemede eski kaydın üzerine yazılır (radar ve profil otomatik güncellenir), yeni belgede durum "onaylı" olur. */
-export async function approveDocument(docId: string, patch: ReviewPatch, reviewer: string) {
+export async function approveDocument(docId: string, patch: ReviewPatch, reviewer: string, applyIdentity = true) {
   const repos = getRepositories();
   const all = await repos.documents.list({ includePending: true });
   const doc = all.find((d) => d.id === docId);
@@ -55,6 +87,12 @@ export async function approveDocument(docId: string, patch: ReviewPatch, reviewe
     await repos.documents.remove(doc.id);
   } else {
     await repos.documents.update(doc.id, { ...patch, status, ...reviewed });
+  }
+  // Belgeden okunan kimlik bilgileri (T.C. kimlik no, doğum yeri, sicil limanı/no...) profile işlenir
+  if (applyIdentity && doc.extracted?.identity) {
+    const crew = await repos.crew.getById(doc.crewId);
+    const changes = identityChanges(doc.extracted, crew);
+    if (crew && changes.length) await repos.crew.update(crew.id, { identity: { ...crew.identity, ...Object.fromEntries(changes.map((c) => [c.key, c.to])) } });
   }
   const user = userOfCrew(await repos.users.list(), doc.crewId);
   if (user)

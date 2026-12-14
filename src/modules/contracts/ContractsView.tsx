@@ -48,7 +48,7 @@ export function ContractsView() {
     const [crew, ranks, vessels, assignments, contracts, documents] = await Promise.all([
       r.crew.list(),
       r.reference.listRanks(),
-      r.vessels.list(),
+      r.vessels.list({ includeArchived: true }),
       r.assignments.list(),
       r.contracts.list(),
       r.documents.list(),

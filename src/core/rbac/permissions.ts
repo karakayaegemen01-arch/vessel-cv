@@ -27,6 +27,7 @@ export type Permission =
   | "complaints.read"
   | "reports.export"
   | "users.manage"
+  | "vessels.manage" // filo gemileri: ekleme / çıkarma, kadro (yalnızca Admin)
   | "portal.use";
 
 const MATRIX: Record<Role, Permission[] | "*"> = {

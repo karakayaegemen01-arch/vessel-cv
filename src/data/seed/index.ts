@@ -24,7 +24,7 @@ import type {
   User,
   Vessel,
 } from "@/domain/types";
-import { hashPassword } from "@/lib/sha256";
+import { hashPassword, sha256 } from "@/lib/sha256";
 
 export interface SeedData {
   users: User[];
@@ -1369,6 +1369,8 @@ const complaints: Complaint[] = [
   {
     id: "cp-1",
     trackingCode: "SK-7KQ2-M4TD",
+    // Emre Kaya'nın (u-crew) şikayeti: sahip anahtarı tek yönlü, ofiste görünmez
+    ownerKey: sha256("vessel-cv:complaint-owner:u-crew"),
     category: "food",
     subject: "Kumanya kalitesi",
     body: "Son iki haftadır taze sebze ve meyve verilmiyor, kumanya listesi ile gelen ürünler uyuşmuyor.",

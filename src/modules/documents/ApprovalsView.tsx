@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, RefreshCw, X } from "lucide-react";
+import { AlertTriangle, Check, RefreshCw, ScanText, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { ExpiryChip } from "@/components/shared/ExpiryChip";
 import { Loading } from "@/components/shared/Loading";
@@ -12,11 +12,11 @@ import { Field, Input, Select, Textarea } from "@/components/ui/field";
 import { useSession } from "@/core/auth/session";
 import { useRepoQuery } from "@/core/hooks/useRepoQuery";
 import { useI18n } from "@/core/i18n/I18nProvider";
-import type { CrewDocument } from "@/domain/types";
+import type { CrewDocument, CrewMember } from "@/domain/types";
 import { cn, formatDate, formatDateTime } from "@/lib/utils";
 import { InlineFilePreview } from "@/modules/files/InlineFilePreview";
 import { DocStatusBadge } from "./DocStatusBadge";
-import { approveDocument, rejectDocument, type ReviewPatch } from "./service";
+import { approveDocument, identityChanges, personMismatches, rejectDocument, type ReviewPatch } from "./service";
 
 /** Belge Onay Merkezi: personelin yüklediği belgeler yan yana önizleme ile onaylanır veya gerekçeyle reddedilir */
 export function ApprovalsView() {
@@ -127,6 +127,7 @@ export function ApprovalsView() {
           <ReviewPanel
             key={selected.id}
             doc={selected}
+            crew={data.crew.find((c) => c.id === selected.crewId)}
             previous={selected.replacesDocumentId ? data.docs.find((d) => d.id === selected.replacesDocumentId) : undefined}
             header={`${crewName(selected.crewId)} · ${rankCode(selected.crewId)} · ${vesselName(selected.crewId)}`}
             readOnly={view === "done"}
@@ -143,6 +144,7 @@ export function ApprovalsView() {
 
 function ReviewPanel({
   doc,
+  crew,
   previous,
   header,
   readOnly,
@@ -150,6 +152,7 @@ function ReviewPanel({
   onDone,
 }: {
   doc: CrewDocument;
+  crew?: CrewMember;
   previous?: CrewDocument;
   header: string;
   readOnly: boolean;
@@ -171,6 +174,9 @@ function ReviewPanel({
     setRejecting(false);
   }, [doc.id]);
   const set = (k: keyof ReviewPatch, v: string | null) => setForm((f) => ({ ...f, [k]: v }));
+  const changes = identityChanges(doc.extracted, crew);
+  const mismatches = personMismatches(doc.extracted, crew);
+  const [applyIdentity, setApplyIdentity] = useState(true);
 
   return (
     <Card className="grid gap-4 p-4 lg:grid-cols-[1.3fr_1fr]">
@@ -201,6 +207,44 @@ function ReviewPanel({
         <div className="flex items-center gap-2 text-xs text-muted-foreground">
           {t("approvals.newExpiry")}: <ExpiryChip expiresAt={form.expiresAt} />
         </div>
+
+        {doc.extracted && (
+          <div className="space-y-2 rounded-lg border p-3 text-xs" data-testid="extracted-panel">
+            <p className="flex items-center gap-1 font-semibold">
+              <ScanText className="h-3.5 w-3.5" />
+              {t(`autoRead.source.${doc.extracted.source}`)}
+            </p>
+            {mismatches.map((m) => (
+              <p key={m} className="flex items-center gap-1 text-red-600">
+                <AlertTriangle className="h-3.5 w-3.5" />
+                {t(`autoRead.mismatch.${m}`)}
+                {m === "name" && doc.extracted?.person && ` (${doc.extracted.person.givenNames ?? ""} ${doc.extracted.person.surname ?? ""})`}
+                {m === "birthDate" && doc.extracted?.person?.birthDate && ` (${formatDate(doc.extracted.person.birthDate, locale)})`}
+              </p>
+            ))}
+            {changes.length > 0 ? (
+              <>
+                <p className="text-muted-foreground">{t("autoRead.profileChanges")}</p>
+                <ul className="space-y-0.5">
+                  {changes.map((c) => (
+                    <li key={c.key}>
+                      <span className="text-muted-foreground">{t(`autoRead.fields.${c.key}`)}:</span>{" "}
+                      {c.from ? <s className="text-muted-foreground">{c.from}</s> : null} <b>{c.to}</b>
+                    </li>
+                  ))}
+                </ul>
+                {!readOnly && (
+                  <label className="flex items-center gap-2">
+                    <input type="checkbox" checked={applyIdentity} onChange={(e) => setApplyIdentity(e.target.checked)} />
+                    {t("autoRead.applyToProfile")}
+                  </label>
+                )}
+              </>
+            ) : (
+              mismatches.length === 0 && <p className="text-muted-foreground">{t("autoRead.matchesProfile")}</p>
+            )}
+          </div>
+        )}
 
         {previous && (
           <div className="rounded-lg border border-dashed p-3 text-xs">
@@ -252,7 +296,7 @@ function ReviewPanel({
               disabled={busy || !form.title || !form.documentNo || !form.issuedAt}
               onClick={async () => {
                 setBusy(true);
-                await approveDocument(doc.id, form, reviewer);
+                await approveDocument(doc.id, form, reviewer, applyIdentity);
                 onDone();
               }}
             >

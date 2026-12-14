@@ -8,7 +8,7 @@ export function useCrewProfile(crewId: string) {
       const [member, ranks, vessels, assignments, allAssignments, contracts, documents, seaService, users] = await Promise.all([
         r.crew.getById(crewId),
         r.reference.listRanks(),
-        r.vessels.list(),
+        r.vessels.list({ includeArchived: true }),
         r.assignments.list({ crewId }),
         r.assignments.list(),
         r.contracts.list({ crewId }),

@@ -60,6 +60,9 @@ const VESSEL_TYPE: Record<string, [string, string]> = {
   bulk_carrier: ["DÖKME YÜK GEMİSİ", "BULK CARRIER"],
   chemical_tanker: ["KİMYASAL / PETROL TANKER", "OIL / CHEMICAL TANKER"],
   container: ["KONTEYNER GEMİSİ", "CONTAINER SHIP"],
+  oil_tanker: ["HAM PETROL / ÜRÜN TANKERİ", "OIL / PRODUCT TANKER"],
+  general_cargo: ["GENEL KARGO GEMİSİ", "GENERAL CARGO SHIP"],
+  lpg_carrier: ["LPG TANKERİ", "LPG CARRIER"],
 };
 const FLAG: Record<string, [string, string]> = {
   Türkiye: ["TÜRK", "TURKISH"],

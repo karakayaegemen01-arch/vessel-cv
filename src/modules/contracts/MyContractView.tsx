@@ -29,7 +29,7 @@ export function MyContractView() {
       r.contracts.list(),
       r.crew.list(),
       r.reference.listRanks(),
-      r.vessels.list(),
+      r.vessels.list({ includeArchived: true }),
       r.documents.list(),
       r.assignments.list(),
     ]);
