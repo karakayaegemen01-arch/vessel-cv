@@ -6,6 +6,7 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: "Vessel CV · Crew Management",
   description: "Denizcilik mürettebat yönetim sistemi ve Crew Portal",
+  icons: { icon: "/favicon.svg" },
 };
 
 export const viewport: Viewport = {
