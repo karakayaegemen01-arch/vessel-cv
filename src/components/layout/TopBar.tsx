@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { RotateCcw } from "lucide-react";
+import { LogOut, RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useSession } from "@/core/auth/session";
 import { useI18n } from "@/core/i18n/I18nProvider";
@@ -15,7 +15,7 @@ import { ThemeToggle } from "./ThemeToggle";
 
 export function TopBar() {
   const { t } = useI18n();
-  const { role } = useSession();
+  const { role, logout } = useSession();
 
   async function resetDemo() {
     await getRepositories().resetDemoData();
@@ -39,8 +39,11 @@ export function TopBar() {
         <NotificationBell />
         <LanguageToggle />
         <ThemeToggle />
-        <Button variant="ghost" size="icon" onClick={resetDemo} title={t("common.resetDemo")} aria-label={t("common.resetDemo")}>
+        <Button variant="ghost" size="icon" className="hidden sm:inline-flex" onClick={resetDemo} title={t("common.resetDemo")} aria-label={t("common.resetDemo")}>
           <RotateCcw className="h-4 w-4" />
+        </Button>
+        <Button variant="ghost" size="icon" onClick={logout} title={t("auth.logout")} aria-label={t("auth.logout")}>
+          <LogOut className="h-4 w-4" />
         </Button>
       </div>
     </header>

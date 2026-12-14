@@ -6,13 +6,14 @@ import { Loading } from "@/components/shared/Loading";
 import { useSession } from "@/core/auth/session";
 import { homePathFor } from "@/core/rbac/permissions";
 
-// Faz 6'da burası giriş ekranına (telefon + şifre) yönlendirecek.
+// Oturum açılmışsa kullanıcının ana sayfasına, açılmamışsa giriş ekranına yönlendirir.
 export default function RootPage() {
   const { ready, role } = useSession();
   const router = useRouter();
 
   useEffect(() => {
-    if (ready) router.replace(homePathFor(role));
+    if (!window.localStorage.getItem("vessel-cv:session-user")) router.replace("/login");
+    else if (ready) router.replace(homePathFor(role));
   }, [ready, role, router]);
 
   return (

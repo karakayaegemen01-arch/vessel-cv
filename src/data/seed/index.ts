@@ -14,9 +14,13 @@ import type {
   FlightTicket,
   Rank,
   SafeManningRequirement,
+  IsmDocument,
+  SeaServiceRecord,
+  TravelExpense,
   User,
   Vessel,
 } from "@/domain/types";
+import { hashPassword } from "@/lib/sha256";
 
 export interface SeedData {
   users: User[];
@@ -32,6 +36,9 @@ export interface SeedData {
   announcements: Announcement[];
   requests: CrewRequest[];
   notifications: AppNotification[];
+  seaService: SeaServiceRecord[];
+  expenses: TravelExpense[];
+  ism: IsmDocument[];
 }
 
 function day(offset: number) {
@@ -144,6 +151,27 @@ const crew: CrewMember[] = crewSeed.map((c, i) => ({
   companyJoinDate: day(-c.joinedDaysAgo),
   isRegular: c.regular,
   photoUrl: c.id === "c03" ? "/avatars/c03.svg" : undefined,
+  address: {
+    line: `${["Atatürk", "Cumhuriyet", "İnönü", "Gazi", "Liman", "Deniz"][i % 6]} Cad. No:${12 + i * 3} D:${(i % 9) + 1}`,
+    district: ["Merkez", "Kadıköy", "Karşıyaka", "Ortahisar", "Altıeylül", "Atakum"][i % 6],
+    city: c.city,
+    postalCode: String(34000 + i * 1117).slice(0, 5),
+  },
+  bank: {
+    bankName: ["Ziraat Bankası", "İş Bankası", "Garanti BBVA", "Yapı Kredi", "Akbank", "VakıfBank"][i % 6],
+    accountHolder: `${c.first} ${c.last}`,
+    iban: `TR${String(33 + i).padStart(2, "0")} 00${String(10 + (i % 6) * 4)} 0${String(1000 + i * 37)} ${String(4521 + i * 113).padStart(4, "0")} ${String(7700 + i * 59).padStart(4, "0")} ${String(10 + i).padStart(2, "0")}`,
+    currency: "USD",
+  },
+  allotment: c.kin[1] === "spouse" || c.kin[1] === "mother"
+    ? {
+        recipientName: c.kin[0],
+        relation: c.kin[1],
+        bankName: ["Ziraat Bankası", "İş Bankası", "Garanti BBVA"][i % 3],
+        iban: `TR${String(61 + i).padStart(2, "0")} 00${String(12 + (i % 3) * 50)} 0${String(2000 + i * 41)} ${String(3301 + i * 97).padStart(4, "0")} ${String(5100 + i * 71).padStart(4, "0")} ${String(20 + i).padStart(2, "0")}`,
+        percent: [30, 40, 50][i % 3],
+      }
+    : undefined,
   nextOfKin: {
     name: c.kin[0],
     relation: c.kin[1],
@@ -155,6 +183,8 @@ const wageByRank: Record<string, number> = {
   "r-mstr": 11500, "r-co": 8200, "r-2o": 4600, "r-3o": 3700, "r-ce": 11000,
   "r-2e": 8000, "r-bsn": 2600, "r-ab": 1950, "r-olr": 1900, "r-cook": 2300,
 };
+
+ranks.forEach((r) => (r.baseWage = wageByRank[r.id]));
 
 const ports: Record<string, { on: string; off: string }> = {
   "v-anadolu": { on: "Santos, BR", off: "Santos, BR" },
@@ -554,12 +584,109 @@ const users: User[] = [
   { id: "u-crew", role: "crew", fullName: "Emre Kaya", phone: crew[2].phone, crewMemberId: "c03" },
 ];
 
-// Ofisin açtığı diğer personel portal hesapları (bildirimler bu hesaplara gider)
+// Ofisin açtığı diğer personel portal hesapları (bildirimler bu hesaplara gider).
+// Deniz Aksoy (c14) ve Sinan Güneş (c17) için henüz hesap açılmadı: Kullanıcılar ekranında demo için.
 crew
-  .filter((c) => !users.some((u) => u.crewMemberId === c.id))
+  .filter((c) => !users.some((u) => u.crewMemberId === c.id) && c.id !== "c14" && c.id !== "c17")
   .forEach((c) => {
-    users.push({ id: `u-${c.id}`, role: "crew", fullName: `${c.firstName} ${c.lastName}`, phone: c.phone, crewMemberId: c.id });
+    const isMaster = c.rankId === "r-mstr";
+    const vesselId = crewSeed.find((x) => x.id === c.id)?.vessel;
+    users.push({
+      id: `u-${c.id}`,
+      role: isMaster ? "master" : "crew",
+      fullName: `${isMaster ? "Kpt. " : ""}${c.firstName} ${c.lastName}`,
+      phone: c.phone,
+      crewMemberId: c.id,
+      vesselId: isMaster ? vesselId : undefined,
+    });
   });
+
+// Demo şifreleri: herkes "Demo1234". Tarık Erdem (c16) ofisin verdiği geçici şifre "Gecici12" ile
+// ilk kez girecek ve şifresini değiştirmek zorunda kalacak.
+export const DEMO_PASSWORD = "Demo1234";
+users.forEach((u, i) => {
+  const temp = u.crewMemberId === "c16";
+  u.passwordHash = hashPassword(u.id, temp ? "Gecici12" : DEMO_PASSWORD);
+  u.mustChangePassword = temp;
+  u.active = true;
+  u.createdAt = dateTime(-400 + i * 9, "10:00");
+});
+
+// Başka şirketlerdeki önceki deniz hizmeti
+const seaService: SeaServiceRecord[] = [];
+const formerCompanies = ["Arkas Denizcilik", "Ciner Gemi", "Yasa Denizcilik", "Beşiktaş Denizcilik", "Densa Tanker", "Pasifik Denizcilik"];
+const formerVessels: Record<string, [string, string][]> = {
+  deck: [["MV Kaptan Ömer", "Bulk Carrier"], ["MV Sea Pearl", "General Cargo"], ["MV Aegean Wind", "Bulk Carrier"]],
+  engine: [["MT Marmara Star", "Oil Tanker"], ["MV Black Sea Trader", "General Cargo"], ["MV Bosphorus", "Container"]],
+  catering: [["MV Anka", "Bulk Carrier"], ["MV Taurus", "Container"], ["MT Lena", "Chemical Tanker"]],
+};
+crewSeed.forEach((c, i) => {
+  const dept = ranks.find((r) => r.id === c.rank)?.department ?? "deck";
+  const count = 2 + (i % 2);
+  let cursor = -c.joinedDaysAgo - 60;
+  for (let j = 0; j < count; j++) {
+    const len = 150 + ((i + j) % 4) * 30;
+    const [vesselName, vesselType] = formerVessels[dept][(i + j) % 3];
+    seaService.push({
+      id: `ss-${c.id}-${j}`,
+      crewId: c.id,
+      company: formerCompanies[(i + j) % formerCompanies.length],
+      vesselName,
+      vesselType,
+      rankId: c.rank,
+      signOn: day(cursor - len),
+      signOff: day(cursor),
+    });
+    cursor -= len + 90 + ((i * j) % 3) * 30;
+  }
+});
+
+// Bilet ücretleri
+tickets.forEach((tk, i) => {
+  tk.price = 640 + i * 85;
+  tk.currency = "EUR";
+});
+
+// Yol masrafları
+const expenses: TravelExpense[] = [
+  { id: "ex-1", crewId: "c13", assignmentId: "a-c13", category: "hotel", date: day(11), amount: 145, currency: "EUR", note: "Rotterdam, katılış öncesi 1 gece", receiptName: "hotel-rotterdam.pdf", createdAt: dateTime(-2, "14:00") },
+  { id: "ex-2", crewId: "c13", assignmentId: "a-c13", category: "transfer", date: day(12), amount: 60, currency: "EUR", note: "Otel → liman", createdAt: dateTime(-2, "14:05") },
+  { id: "ex-3", crewId: "c11", category: "visa", date: day(-20), amount: 80, currency: "EUR", note: "Schengen vizesi", receiptName: "vize-dekont.jpg", createdAt: dateTime(-25, "09:00") },
+  { id: "ex-4", crewId: "c11", category: "meal", date: day(-11), amount: 35, currency: "EUR", note: "Aktarma bekleme", createdAt: dateTime(-10, "09:00") },
+  { id: "ex-5", crewId: "c16", category: "baggage", date: day(-36), amount: 1200, currency: "TRY", note: "Fazla bagaj", createdAt: dateTime(-34, "09:00") },
+];
+
+// ISM / SMS formları (gemiden ofise)
+const ismTemplates: { code: string; tr: string; en: string; period: IsmDocument["period"] }[] = [
+  { code: "SMS-03", tr: "Haftalık Güvenlik Turu Kontrol Listesi", en: "Weekly Safety Round Checklist", period: "weekly" },
+  { code: "SMS-07", tr: "Aylık Emniyet Toplantısı Tutanağı", en: "Monthly Safety Committee Minutes", period: "monthly" },
+  { code: "SMS-11", tr: "Tatbikat Raporu (Yangın / Gemiyi Terk)", en: "Drill Report (Fire / Abandon Ship)", period: "monthly" },
+  { code: "SMS-15", tr: "Kaptanın Gözden Geçirme Raporu", en: "Master's Review Report", period: "quarterly" },
+  { code: "SMS-21", tr: "Sefer Planı (Passage Plan) Onayı", en: "Passage Plan Approval", period: "voyage" },
+];
+const ism: IsmDocument[] = [];
+["v-anadolu", "v-ege"].forEach((vesselId, vi) => {
+  ismTemplates.forEach((t, ti) => {
+    const offsets: Record<string, number> = { weekly: 3, monthly: 9, quarterly: 40, voyage: 6 };
+    // Bazıları gönderilmiş, biri gecikmiş, biri incelenmiş olsun
+    const variant = (vi * 5 + ti) % 5;
+    const due = variant === 2 ? -4 : offsets[t.period] - vi;
+    const status: IsmDocument["status"] = variant === 0 ? "submitted" : variant === 3 ? "reviewed" : "pending";
+    ism.push({
+      id: `ism-${vesselId}-${t.code}`,
+      vesselId,
+      code: t.code,
+      title: { tr: t.tr, en: t.en },
+      period: t.period,
+      dueDate: day(due),
+      status,
+      submittedAt: status !== "pending" ? dateTime(-1 - ti, "16:20") : undefined,
+      submittedBy: status !== "pending" ? (vesselId === "v-anadolu" ? "Kpt. Ahmet Yılmaz" : "Kpt. Murat Demir") : undefined,
+      fileName: status !== "pending" ? `${t.code}-${vesselId}.pdf` : undefined,
+      reviewedAt: status === "reviewed" ? dateTime(-ti, "11:00") : undefined,
+    });
+  });
+});
 
 // Ofis ve kaptan bildirimleri
 const officeNotes: Omit<AppNotification, "id" | "userId">[] = [
@@ -661,5 +788,8 @@ export function buildSeed(): SeedData {
     announcements,
     requests,
     notifications,
+    seaService,
+    expenses,
+    ism,
   });
 }

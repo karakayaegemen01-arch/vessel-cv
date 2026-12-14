@@ -1,15 +1,39 @@
 import type { Repositories } from "@/data/contracts/repositories";
+import { delay, getDb, persist, resetDb } from "./mock-store";
 
 function newId(prefix: string) {
   return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
 }
-import { delay, getDb, persist, resetDb } from "./mock-store";
+
+/** Listede id ile bulup yamayı uygular */
+function patchIn<T extends { id: string }>(rows: T[], id: string, patch: NoInfer<Partial<T>>, label: string): T {
+  const row = rows.find((x) => x.id === id);
+  if (!row) throw new Error(`${label} ${id} not found`);
+  Object.assign(row, patch);
+  persist();
+  return row;
+}
+
+function insert<T extends { id: string }>(rows: T[], row: T): Promise<T> {
+  rows.push(row);
+  persist();
+  return delay(row);
+}
+
+function removeFrom<T extends { id: string }>(rows: T[], id: string) {
+  const i = rows.findIndex((x) => x.id === id);
+  if (i >= 0) rows.splice(i, 1);
+  persist();
+  return delay(undefined);
+}
 
 export function createMockRepositories(): Repositories {
   return {
     users: {
       list: () => delay(getDb().users),
       getById: (id) => delay(getDb().users.find((u) => u.id === id) ?? null),
+      create: (input) => insert(getDb().users, { ...input, id: newId("u") }),
+      update: async (id, patch) => delay(patchIn(getDb().users, id, patch, "User")),
     },
     crew: {
       list: (filter) => {
@@ -27,6 +51,20 @@ export function createMockRepositories(): Repositories {
         return delay(rows);
       },
       getById: (id) => delay(getDb().crew.find((c) => c.id === id) ?? null),
+      create: (input) => {
+        const db = getDb();
+        const max = db.crew.reduce((m, c) => Math.max(m, Number(c.crewNo.replace(/\D/g, "")) || 0), 1000);
+        return insert(db.crew, { ...input, id: newId("c"), crewNo: `VCV-${max + 7}` });
+      },
+      update: async (id, patch) => delay(patchIn(getDb().crew, id, patch, "Crew")),
+      listSeaService: (crewId) =>
+        delay(
+          getDb()
+            .seaService.filter((s) => !crewId || s.crewId === crewId)
+            .sort((a, b) => b.signOn.localeCompare(a.signOn)),
+        ),
+      addSeaService: (input) => insert(getDb().seaService, { ...input, id: newId("ss") }),
+      removeSeaService: (id) => removeFrom(getDb().seaService, id),
     },
     vessels: {
       list: () => delay(getDb().vessels),
@@ -70,6 +108,8 @@ export function createMockRepositories(): Repositories {
               (!filter?.vesselId || k.vesselId === filter.vesselId),
           ),
         ),
+      create: (input) => insert(getDb().contracts, { ...input, id: newId("k") }),
+      update: async (id, patch) => delay(patchIn(getDb().contracts, id, patch, "Contract")),
     },
     documents: {
       list: (filter) =>
@@ -78,6 +118,26 @@ export function createMockRepositories(): Repositories {
     travel: {
       listTickets: (filter) =>
         delay(getDb().tickets.filter((t) => !filter?.crewId || t.crewId === filter.crewId)),
+      createTicket: (input) => insert(getDb().tickets, { ...input, id: newId("t") }),
+      removeTicket: (id) => removeFrom(getDb().tickets, id),
+      listExpenses: (filter) =>
+        delay(
+          getDb()
+            .expenses.filter((e) => !filter?.crewId || e.crewId === filter.crewId)
+            .sort((a, b) => b.date.localeCompare(a.date)),
+        ),
+      createExpense: (input) => insert(getDb().expenses, { ...input, id: newId("ex"), createdAt: new Date().toISOString() }),
+      removeExpense: (id) => removeFrom(getDb().expenses, id),
+    },
+    ism: {
+      list: (filter) =>
+        delay(
+          getDb()
+            .ism.filter((d) => !filter?.vesselId || d.vesselId === filter.vesselId)
+            .sort((a, b) => a.dueDate.localeCompare(b.dueDate)),
+        ),
+      create: (input) => insert(getDb().ism, { ...input, id: newId("ism") }),
+      update: async (id, patch) => delay(patchIn(getDb().ism, id, patch, "ISM")),
     },
     announcements: {
       list: () =>

@@ -15,6 +15,7 @@ import { reliefNeeded } from "@/domain/rules/crew";
 import { isOnRadar } from "@/domain/rules/expiry";
 import { daysUntil, formatDate, formatDateTime } from "@/lib/utils";
 import { vesselScope } from "@/modules/scope";
+import { DashboardCharts } from "./DashboardCharts";
 import { CrewChangeProgram } from "./CrewChangeProgram";
 
 function Kpi({ icon, label, value, tone }: { icon: ReactNode; label: string; value: number; tone: string }) {
@@ -103,6 +104,10 @@ export function DashboardView() {
         />
         <Kpi icon={<FileWarning className="h-5 w-5" />} label={t("dashboard.kpiExpiring")} value={radarDocs.length} tone="bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300" />
       </div>
+
+      {!scope && (
+        <DashboardCharts vessels={vessels} assignments={data.assignments} contracts={data.contracts} documents={data.documents} ranks={data.ranks} />
+      )}
 
       <div className="grid gap-4 xl:grid-cols-2">
         <CrewChangeProgram assignments={data.assignments} crew={data.crew} ranks={data.ranks} vessels={vessels} />

@@ -1,6 +1,7 @@
 "use client";
 
-import { Phone, Wallet } from "lucide-react";
+import { ExternalLink, Phone, Wallet } from "lucide-react";
+import Link from "next/link";
 import { StatusBadge } from "@/components/shared/StatusBadge";
 import { Dialog } from "@/components/ui/dialog";
 import { useSession } from "@/core/auth/session";
@@ -141,6 +142,16 @@ export function CrewProfileDialog({ crewId, data, onClose }: { crewId: string | 
       )}
 
       <CrewDocumentsSection docs={docs} crew={crew} />
+
+      <div className="mt-4 flex justify-end">
+        <Link
+          href={`/office/crew/${crew.id}`}
+          className="inline-flex h-9 items-center gap-2 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground hover:opacity-90"
+        >
+          <ExternalLink className="h-4 w-4" />
+          {t("profile.openFull")}
+        </Link>
+      </div>
     </Dialog>
   );
 }

@@ -12,6 +12,8 @@ export interface Rank {
   name: LocalizedText;
   department: Department;
   sortOrder: number;
+  /** Rütbe için şirketin standart aylık ücreti (yeni kontratta öneri) */
+  baseWage?: number;
 }
 
 export interface User {
@@ -23,6 +25,13 @@ export interface User {
   email?: string;
   crewMemberId?: string;
   vesselId?: string; // Master rolü için bağlı gemi
+  /** SHA-256(userId:şifre) — demo; Faz 6'da Supabase Auth'a geçer */
+  passwordHash?: string;
+  /** Ofisin verdiği geçici şifre ile ilk girişte şifre değiştirilmeli */
+  mustChangePassword?: boolean;
+  active?: boolean;
+  createdAt?: string;
+  lastLoginAt?: string;
 }
 
 export type VesselType = "bulk_carrier" | "chemical_tanker" | "container";
@@ -68,6 +77,89 @@ export interface CrewMember {
   nextOfKin: NextOfKin;
   /** Profil fotoğrafı (yoksa baş harfler gösterilir) */
   photoUrl?: string;
+  address?: Address;
+  bank?: BankAccount;
+  allotment?: Allotment;
+}
+
+export interface Address {
+  line: string;
+  district: string;
+  city: string;
+  postalCode: string;
+}
+
+export interface BankAccount {
+  bankName: string;
+  accountHolder: string;
+  iban: string;
+  currency: "USD" | "EUR" | "TRY";
+}
+
+/** Maaşın bir kısmının aileye gönderilmesi */
+export interface Allotment {
+  recipientName: string;
+  relation: NextOfKin["relation"];
+  bankName: string;
+  iban: string;
+  /** Aylık temel ücretin yüzdesi */
+  percent: number;
+}
+
+/** Başka şirketlerdeki önceki deniz hizmeti (bizdeki görevler Assignment'tan gelir) */
+export interface SeaServiceRecord {
+  id: string;
+  crewId: string;
+  company: string;
+  vesselName: string;
+  vesselType: string;
+  rankId: string;
+  signOn: string;
+  signOff: string;
+}
+
+export type ExpenseCategory = "hotel" | "transfer" | "visa" | "meal" | "baggage" | "other";
+
+export interface TravelExpense {
+  id: string;
+  crewId: string;
+  assignmentId?: string;
+  category: ExpenseCategory;
+  date: string;
+  amount: number;
+  currency: "USD" | "EUR" | "TRY";
+  note?: string;
+  receiptName?: string;
+  createdAt: string;
+}
+
+export type IsmPeriod = "weekly" | "monthly" | "quarterly" | "voyage";
+export type IsmStatus = "pending" | "submitted" | "reviewed";
+
+/** Gemiden ofise düzenli gönderilen ISM/SMS formları */
+export interface IsmDocument {
+  id: string;
+  vesselId: string;
+  code: string;
+  title: LocalizedText;
+  period: IsmPeriod;
+  dueDate: string;
+  status: IsmStatus;
+  submittedAt?: string;
+  submittedBy?: string;
+  fileName?: string;
+  file?: AttachedFile;
+  note?: string;
+  reviewedAt?: string;
+  /** Ofisin geri gönderme gerekçesi */
+  returnNote?: string;
+}
+
+/** Kontrat dosyası (imzalı PDF/görsel) */
+export interface AttachedFile {
+  name: string;
+  /** Küçük dosyalar demo için tarayıcıda saklanır */
+  dataUrl?: string;
 }
 
 export interface NextOfKin {
@@ -111,6 +203,8 @@ export interface Contract {
   basicWage: number;
   currency: "USD" | "EUR";
   status: "draft" | "active" | "ended";
+  signedFile?: AttachedFile;
+  createdAt?: string;
 }
 
 export type DocumentTypeCode = "passport" | "seamans_book" | "stcw" | "coc" | "medical" | "residence";
@@ -145,6 +239,9 @@ export interface FlightTicket {
   toAirport: string;
   departureAt: string; // ISO tarih-saat
   arrivalAt: string;
+  price?: number;
+  currency?: "USD" | "EUR" | "TRY";
+  file?: AttachedFile;
 }
 
 export interface Contact {

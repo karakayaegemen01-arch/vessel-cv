@@ -6,11 +6,11 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Menu, X } from "lucide-react";
 import { Loading } from "@/components/shared/Loading";
 import { Button } from "@/components/ui/button";
-import { useSession } from "@/core/auth/session";
+import { useForcePasswordChange, useSession } from "@/core/auth/session";
 import { useI18n } from "@/core/i18n/I18nProvider";
 import { can, isOfficeRole } from "@/core/rbac/permissions";
 import { cn } from "@/lib/utils";
-import { NAV_GROUP_LABELS, OFFICE_NAV, type NavItem } from "./nav-config";
+import { CURRENT_PHASE, NAV_GROUP_LABELS, OFFICE_NAV, type NavItem } from "./nav-config";
 import { TopBar } from "./TopBar";
 
 const GROUPS: NavItem["group"][] = ["operations", "finance", "communication", "system"];
@@ -48,7 +48,7 @@ function SideNav({ onNavigate }: { onNavigate?: () => void }) {
                     >
                       <Icon className="h-4 w-4 shrink-0" />
                       <span className="truncate">{t(role === "master" && item.key === "fleet" ? "nav.myCrewList" : `nav.${item.key}`)}</span>
-                      {item.phase > 1 && (
+                      {item.phase > CURRENT_PHASE && (
                         <span className="ml-auto text-[10px] font-medium text-muted-foreground/70">F{item.phase}</span>
                       )}
                     </Link>
@@ -69,6 +69,7 @@ export function OfficeShell({ children }: { children: ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
+  useForcePasswordChange();
 
   // Mürettebat rolü ofis paneline giremez
   useEffect(() => {

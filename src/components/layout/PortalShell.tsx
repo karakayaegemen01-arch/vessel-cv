@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, type ReactNode } from "react";
 import { Loading } from "@/components/shared/Loading";
-import { useSession } from "@/core/auth/session";
+import { useForcePasswordChange, useSession } from "@/core/auth/session";
 import { useI18n } from "@/core/i18n/I18nProvider";
 import { cn } from "@/lib/utils";
 import { MORE_ICON as More, PORTAL_NAV } from "./nav-config";
@@ -15,6 +15,7 @@ export function PortalShell({ children }: { children: ReactNode }) {
   const { t } = useI18n();
   const router = useRouter();
   const pathname = usePathname();
+  useForcePasswordChange();
 
   // Ofis rolleri mürettebat portalına değil, ofis paneline yönlendirilir
   useEffect(() => {
