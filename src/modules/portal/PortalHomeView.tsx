@@ -1,6 +1,7 @@
 "use client";
 
 import { FileWarning, Megaphone, Pin, Plane, Ship } from "lucide-react";
+import { useEffect } from "react";
 import { ExpiryChip } from "@/components/shared/ExpiryChip";
 import { Loading } from "@/components/shared/Loading";
 import { Badge } from "@/components/ui/badge";
@@ -9,6 +10,8 @@ import { useSession } from "@/core/auth/session";
 import { useRepoQuery } from "@/core/hooks/useRepoQuery";
 import { useI18n } from "@/core/i18n/I18nProvider";
 import { isOnRadar } from "@/domain/rules/expiry";
+import { isInAudience } from "@/modules/comms/audience";
+import { markAnnouncementsRead } from "@/modules/comms/service";
 import { ProfileCard } from "./ProfileCard";
 import { daysUntil, formatDate, formatDateTime } from "@/lib/utils";
 
@@ -33,6 +36,14 @@ export function PortalHomeView() {
     },
     [crewId],
   );
+
+  // Hedef kitlesinde olunan duyurular; ekranda görülenler "okundu" sayılır (ofis takip raporu için)
+  const visibleAnnouncements = data && user ? data.announcements.filter((a) => isInAudience(user, data.assignments, a.vesselIds)) : [];
+  const unreadIds = user ? visibleAnnouncements.filter((a) => !a.reads?.[user.id]).map((a) => a.id) : [];
+  const unreadKey = unreadIds.join(",");
+  useEffect(() => {
+    if (user && unreadKey) markAnnouncementsRead(unreadKey.split(","), user.id);
+  }, [unreadKey, user]);
 
   if (!data) return <Loading />;
 
@@ -155,13 +166,15 @@ export function PortalHomeView() {
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
-          {data.announcements.map((a) => (
+          {visibleAnnouncements.length === 0 && <p className="text-sm text-muted-foreground">{t("common.noItems")}</p>}
+          {visibleAnnouncements.map((a) => (
             <article key={a.id} className="border-b pb-3 last:border-0 last:pb-0">
               <div className="flex items-center gap-2">
                 {a.pinned && <Pin className="h-3.5 w-3.5 text-primary" aria-label={t("portal.pinned")} />}
                 <h3 className="text-sm font-semibold">{a.title[locale]}</h3>
+                {unreadIds.includes(a.id) && <Badge tone="blue">{t("comms.new")}</Badge>}
               </div>
-              <p className="mt-1 text-sm text-muted-foreground">{a.body[locale]}</p>
+              <p className="mt-1 whitespace-pre-line text-sm text-muted-foreground">{a.body[locale]}</p>
               <p className="mt-1 text-xs text-muted-foreground/80">{formatDateTime(a.publishedAt, locale)}</p>
             </article>
           ))}

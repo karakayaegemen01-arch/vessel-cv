@@ -5,13 +5,16 @@ import type {
   AppNotification,
   Assignment,
   CrewRequest,
+  Complaint,
   Contact,
   Contract,
   CrewDocument,
   CrewMember,
   FlightTicket,
   IsmDocument,
+  Message,
   PayrollItem,
+  QmsDocument,
   Rank,
   SeaServiceRecord,
   TravelExpense,
@@ -66,7 +69,14 @@ export interface IContractRepository {
 }
 
 export interface IDocumentRepository {
-  list(filter?: { crewId?: string }): Promise<CrewDocument[]>;
+  /**
+   * Varsayılan: yalnızca geçerli belgeler (onaylı / süresi dolmuş). Onay bekleyen ve reddedilenler
+   * profil ve radarlara girmez; onları görmek için includePending kullanılır (Belge Onay Merkezi, Belgelerim).
+   */
+  list(filter?: { crewId?: string; includePending?: boolean }): Promise<CrewDocument[]>;
+  create(doc: Omit<CrewDocument, "id">): Promise<CrewDocument>;
+  update(id: string, patch: Partial<Omit<CrewDocument, "id">>): Promise<CrewDocument>;
+  remove(id: string): Promise<void>;
 }
 
 export interface ITravelRepository {
@@ -92,6 +102,31 @@ export interface IIsmRepository {
 
 export interface IAnnouncementRepository {
   list(): Promise<Announcement[]>;
+  create(a: Omit<Announcement, "id">): Promise<Announcement>;
+  update(id: string, patch: Partial<Omit<Announcement, "id">>): Promise<Announcement>;
+  remove(id: string): Promise<void>;
+  markRead(id: string, userId: string): Promise<void>;
+}
+
+export interface IQmsRepository {
+  list(): Promise<QmsDocument[]>;
+  create(doc: Omit<QmsDocument, "id">): Promise<QmsDocument>;
+  update(id: string, patch: Partial<Omit<QmsDocument, "id">>): Promise<QmsDocument>;
+  acknowledge(id: string, userId: string): Promise<void>;
+}
+
+export interface IMessageRepository {
+  list(filter?: { crewId?: string }): Promise<Message[]>;
+  create(m: Omit<Message, "id" | "createdAt" | "readAt">): Promise<Message>;
+  /** Konuşmadaki karşı tarafın mesajlarını okundu yapar */
+  markRead(crewId: string, readerIsOffice: boolean): Promise<void>;
+}
+
+export interface IComplaintRepository {
+  list(): Promise<Complaint[]>;
+  findByCode(code: string): Promise<Complaint | null>;
+  create(c: Omit<Complaint, "id" | "createdAt" | "status" | "replies" | "trackingCode">): Promise<Complaint>;
+  update(id: string, patch: Partial<Omit<Complaint, "id">>): Promise<Complaint>;
 }
 
 export interface IRequestRepository {
@@ -119,6 +154,9 @@ export interface Repositories {
   ism: IIsmRepository;
   payroll: IPayrollRepository;
   announcements: IAnnouncementRepository;
+  qms: IQmsRepository;
+  messages: IMessageRepository;
+  complaints: IComplaintRepository;
   requests: IRequestRepository;
   notifications: INotificationRepository;
   /** Demo verisini ilk haline döndürür (yalnızca mock) */

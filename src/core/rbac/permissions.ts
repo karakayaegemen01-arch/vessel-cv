@@ -20,6 +20,7 @@ export type Permission =
   | "payroll.manage"
   | "appraisals.write"
   | "qms.manage"
+  | "qms.view" // QMS dokümanlarını görme (kaptan: okuyup onaylama)
   | "announcements.manage"
   | "requests.manage"
   | "inbox.use"
@@ -44,6 +45,7 @@ const MATRIX: Record<Role, Permission[] | "*"> = {
     "ism.manage",
     "documents.approve",
     "qms.manage",
+    "qms.view",
     "announcements.manage",
     "requests.manage",
     "inbox.use",
@@ -62,6 +64,8 @@ const MATRIX: Record<Role, Permission[] | "*"> = {
     "crewchange.request",
     "ism.manage",
     "appraisals.write",
+    "qms.view",
+    "inbox.use",
   ],
   crew: ["portal.use", "expenses.submit", "contracts.sign"],
 };

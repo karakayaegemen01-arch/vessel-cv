@@ -14,6 +14,13 @@ function patchIn<T extends { id: string }>(rows: T[], id: string, patch: NoInfer
   return row;
 }
 
+/** Anonim şikayet takip kodu: ŞK-XXXX-XXXX (karışan harfler yok) */
+function trackingCode() {
+  const chars = "ABCDEFGHJKLMNPRSTUVYZ23456789";
+  const part = () => Array.from({ length: 4 }, () => chars[Math.floor(Math.random() * chars.length)]).join("");
+  return `SK-${part()}-${part()}`;
+}
+
 function insert<T extends { id: string }>(rows: T[], row: T): Promise<T> {
   rows.push(row);
   persist();
@@ -95,7 +102,15 @@ export function createMockRepositories(): Repositories {
       update: async (id, patch) => delay(patchIn(getDb().contracts, id, patch, "Contract")),
     },
     documents: {
-      list: (filter) => delay(getDb().documents.filter((d) => !filter?.crewId || d.crewId === filter.crewId)),
+      list: (filter) =>
+        delay(
+          getDb().documents.filter(
+            (d) => (!filter?.crewId || d.crewId === filter.crewId) && (filter?.includePending || d.status === "approved" || d.status === "expired"),
+          ),
+        ),
+      create: (input) => insert(getDb().documents, { ...input, id: newId("d") }),
+      update: async (id, patch) => delay(patchIn(getDb().documents, id, patch, "Document")),
+      remove: (id) => removeFrom(getDb().documents, id),
     },
     travel: {
       listTickets: (filter) => delay(getDb().tickets.filter((t) => !filter?.crewId || t.crewId === filter.crewId)),
@@ -132,6 +147,70 @@ export function createMockRepositories(): Repositories {
     },
     announcements: {
       list: () => delay([...getDb().announcements].sort((a, b) => Number(b.pinned) - Number(a.pinned) || b.publishedAt.localeCompare(a.publishedAt))),
+      create: (input) => insert(getDb().announcements, { ...input, id: newId("an") }),
+      update: async (id, patch) => delay(patchIn(getDb().announcements, id, patch, "Announcement")),
+      remove: (id) => removeFrom(getDb().announcements, id),
+      markRead: async (id, userId) => {
+        const a = getDb().announcements.find((x) => x.id === id);
+        if (a && !a.reads?.[userId]) {
+          a.reads = { ...(a.reads ?? {}), [userId]: new Date().toISOString() };
+          persist();
+        }
+      },
+    },
+    qms: {
+      list: () => delay([...(getDb().qms ?? [])].sort((a, b) => b.publishedAt.localeCompare(a.publishedAt))),
+      create: (input) => {
+        const db = getDb();
+        db.qms = db.qms ?? [];
+        return insert(db.qms, { ...input, id: newId("qms") });
+      },
+      update: async (id, patch) => delay(patchIn(getDb().qms ?? [], id, patch, "QMS")),
+      acknowledge: async (id, userId) => {
+        const d = (getDb().qms ?? []).find((x) => x.id === id);
+        if (d && !d.acks[userId]) {
+          d.acks = { ...d.acks, [userId]: new Date().toISOString() };
+          persist();
+        }
+      },
+    },
+    messages: {
+      list: (filter) =>
+        delay((getDb().messages ?? []).filter((m) => !filter?.crewId || m.crewId === filter.crewId).sort((a, b) => a.createdAt.localeCompare(b.createdAt))),
+      create: (input) => {
+        const db = getDb();
+        db.messages = db.messages ?? [];
+        return insert(db.messages, { ...input, id: newId("msg"), createdAt: new Date().toISOString(), readAt: null });
+      },
+      markRead: async (crewId, readerIsOffice) => {
+        const now = new Date().toISOString();
+        let changed = false;
+        (getDb().messages ?? []).forEach((m) => {
+          // Ofis okuyorsa personelin mesajları, personel okuyorsa ofisin mesajları okunur
+          if (m.crewId === crewId && m.fromOffice !== readerIsOffice && !m.readAt) {
+            m.readAt = now;
+            changed = true;
+          }
+        });
+        if (changed) persist();
+      },
+    },
+    complaints: {
+      list: () => delay([...(getDb().complaints ?? [])].sort((a, b) => b.createdAt.localeCompare(a.createdAt))),
+      findByCode: (code) => delay((getDb().complaints ?? []).find((c) => c.trackingCode === code.trim().toUpperCase()) ?? null),
+      create: (input) => {
+        const db = getDb();
+        db.complaints = db.complaints ?? [];
+        return insert(db.complaints, {
+          ...input,
+          id: newId("cp"),
+          trackingCode: trackingCode(),
+          createdAt: new Date().toISOString(),
+          status: "new" as const,
+          replies: [],
+        });
+      },
+      update: async (id, patch) => delay(patchIn(getDb().complaints ?? [], id, patch, "Complaint")),
     },
     requests: {
       list: (filter) =>

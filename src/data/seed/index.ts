@@ -15,7 +15,10 @@ import type {
   Rank,
   SafeManningRequirement,
   IsmDocument,
+  Message,
   PayrollItem,
+  QmsDocument,
+  Complaint,
   SeaServiceRecord,
   TravelExpense,
   User,
@@ -41,6 +44,9 @@ export interface SeedData {
   expenses: TravelExpense[];
   ism: IsmDocument[];
   payrollItems: PayrollItem[];
+  qms: QmsDocument[];
+  messages: Message[];
+  complaints: Complaint[];
 }
 
 function day(offset: number) {
@@ -729,6 +735,24 @@ documents.push({
   expiresAt: null,
   issuingAuthority: "e-Devlet / Nüfus ve Vatandaşlık İşleri",
   status: "pending_review",
+  submittedAt: dateTime(-3, "21:10"),
+  submittedByUserId: "u-crew",
+});
+
+// Sağlık raporu yenilemesi onay bekliyor: onaylanınca eski raporun yerine geçer
+documents.push({
+  id: "d-c06-medical-renew",
+  crewId: "c06",
+  type: "medical",
+  title: "Gemiadamı Sağlık Raporu / Medical Certificate",
+  documentNo: "MR2026-55120",
+  issuedAt: day(-2),
+  expiresAt: day(728),
+  issuingAuthority: "Liman Başkanlığı Yetkili Hastane",
+  status: "pending_review",
+  replacesDocumentId: "d-c06-medical",
+  submittedAt: dateTime(-1, "16:45"),
+  submittedByUserId: "u-c06",
 });
 
 const tickets: FlightTicket[] = [
@@ -1271,6 +1295,110 @@ const masterNotes: Omit<AppNotification, "id" | "userId">[] = [
 ["u-admin", "u-crewing"].forEach((userId) => officeNotes.forEach((n, i) => notifications.push({ ...n, id: `nt-${userId}-${i + 1}`, userId })));
 masterNotes.forEach((n, i) => notifications.push({ ...n, id: `nt-u-master-${i + 1}`, userId: "u-master" }));
 
+// QMS dokümanları (Okudum-Onayladım takibi)
+const qms: QmsDocument[] = [
+  {
+    id: "qms-1",
+    code: "SMS-OP-07",
+    title: "Kapalı Alana Giriş Prosedürü",
+    revision: "Rev. 4",
+    summary: "Kapalı alana giriş izni, gaz ölçümü, gözcü ve kurtarma ekipmanı kuralları revize edildi. Gemideki tüm personelin okuyup onaylaması zorunludur.",
+    publishedAt: dateTime(-12, "10:15"),
+    publishedBy: "Selin Akın",
+    acks: { "u-master": dateTime(-11, "08:00"), "u-c02": dateTime(-11, "09:30"), "u-c09": dateTime(-10, "14:20") },
+  },
+  {
+    id: "qms-2",
+    code: "SMS-EN-03",
+    title: "Çöp Yönetim Planı (MARPOL Ek-V)",
+    revision: "Rev. 2",
+    summary: "Çöp kategorileri, ayrıştırma ve çöp kayıt defteri doldurma kuralları güncellendi.",
+    publishedAt: dateTime(-4, "11:00"),
+    publishedBy: "Barış Ercan",
+    vesselIds: ["v-anadolu"],
+    acks: { "u-master": dateTime(-3, "07:45") },
+  },
+  {
+    id: "qms-3",
+    code: "CIR-2026-12",
+    title: "Sirküler: Gemide Siber Güvenlik",
+    revision: "Rev. 0",
+    summary: "Kişisel cihazların gemi ağına bağlanması, şüpheli e-postalar ve USB kullanımı hakkında kurallar.",
+    publishedAt: dateTime(-1, "15:30"),
+    publishedBy: "Selin Akın",
+    acks: {},
+  },
+];
+
+// Personel ile ofis yazışmaları
+const messages: Message[] = [
+  {
+    id: "msg-1",
+    crewId: "c03",
+    fromUserId: "u-crew",
+    fromName: "Emre Kaya",
+    fromOffice: false,
+    body: "Merhaba, izin dönüşü İstanbul yerine İzmir'e bilet alınabilir mi?",
+    createdAt: dateTime(-2, "20:15"),
+    readAt: dateTime(-1, "09:05"),
+  },
+  {
+    id: "msg-2",
+    crewId: "c03",
+    fromUserId: "u-crewing",
+    fromName: "Barış Ercan",
+    fromOffice: true,
+    body: "Merhaba Emre Bey, mümkün. Ayrılış tarihiniz netleşince İzmir için bilet planlayacağız.",
+    createdAt: dateTime(-1, "09:10"),
+    readAt: null,
+  },
+  {
+    id: "msg-3",
+    crewId: "c06",
+    fromUserId: "u-c06",
+    fromName: "Mehmet Öztürk",
+    fromOffice: false,
+    body: "Yeni sağlık raporumu yükledim, onaylayabilir misiniz?",
+    createdAt: dateTime(-1, "16:50"),
+    readAt: null,
+  },
+];
+
+// Anonim şikayetler: gönderen bilgisi tutulmaz, yalnızca takip kodu
+const complaints: Complaint[] = [
+  {
+    id: "cp-1",
+    trackingCode: "SK-7KQ2-M4TD",
+    category: "food",
+    subject: "Kumanya kalitesi",
+    body: "Son iki haftadır taze sebze ve meyve verilmiyor, kumanya listesi ile gelen ürünler uyuşmuyor.",
+    createdAt: dateTime(-6, "22:40"),
+    status: "reviewing",
+    replies: [
+      {
+        fromOffice: true,
+        body: "Bildiriminiz için teşekkürler. Kumanya tedarikçisi ile görüşüldü, bir sonraki limanda ek teslimat planlandı.",
+        createdAt: dateTime(-4, "10:00"),
+      },
+    ],
+  },
+  {
+    id: "cp-2",
+    trackingCode: "SK-P3XA-9HRV",
+    category: "work_hours",
+    subject: "Dinlenme saatleri",
+    body: "Liman operasyonlarında dinlenme saatleri MLC kurallarına uygun tutulmuyor, kayıtlar farklı giriliyor.",
+    createdAt: dateTime(-1, "23:05"),
+    status: "new",
+    replies: [],
+  },
+];
+
+// Duyuruların okunma kayıtları
+announcements[0].reads = { "u-master": dateTime(-1, "10:00"), "u-c02": dateTime(-1, "12:30"), "u-c09": dateTime(-1, "13:10") };
+announcements[1].reads = { "u-crew": dateTime(-5, "20:00"), "u-c06": dateTime(-5, "21:00") };
+announcements.forEach((a) => (a.authorName = "Selin Akın"));
+
 export function buildSeed(): SeedData {
   // Her çağrıda taze kopya: bellekteki değişiklikler seed'i bozmasın
   return structuredClone({
@@ -1291,5 +1419,8 @@ export function buildSeed(): SeedData {
     expenses,
     ism,
     payrollItems,
+    qms,
+    messages,
+    complaints,
   });
 }

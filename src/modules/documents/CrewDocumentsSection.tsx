@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { useI18n } from "@/core/i18n/I18nProvider";
 import { CERTIFICATE_TYPES, type CrewDocument, type CrewMember, type DocumentTypeCode } from "@/domain/types";
 import { cn } from "@/lib/utils";
+import { AttachedFileViewer } from "@/modules/files/AttachedFileViewer";
 import { DocumentScanViewer } from "./DocumentScanViewer";
 
 const ORDER: DocumentTypeCode[] = ["passport", "seamans_book", "stcw", "coc", "medical", "residence"];
@@ -99,7 +100,12 @@ export function CrewDocumentsSection({ docs, crew, title }: { docs: CrewDocument
         {after.map(row)}
       </ul>
       {docs.length === 0 && <p className="text-sm text-muted-foreground">{t("common.noItems")}</p>}
-      {viewing && <DocumentScanViewer doc={viewing} crew={crew} onClose={() => setViewing(null)} />}
+      {viewing &&
+        (viewing.file ? (
+          <AttachedFileViewer file={viewing.file} onClose={() => setViewing(null)} />
+        ) : (
+          <DocumentScanViewer doc={viewing} crew={crew} onClose={() => setViewing(null)} />
+        ))}
     </section>
   );
 }

@@ -310,6 +310,17 @@ export interface CrewDocument {
   status: DocumentStatus;
   /** Taranmış belge (görsel/PDF). Yoksa demo tarama gösterilir. */
   scanUrl?: string;
+  /** Personelin yüklediği dosya (Faz 3) */
+  file?: AttachedFile;
+  /** Personelin yükleme zamanı ve yükleyen */
+  submittedAt?: string;
+  submittedByUserId?: string;
+  /** Yenileme ise yerine geçeceği belge: onaylanınca eski kaydın üzerine yazılır */
+  replacesDocumentId?: string;
+  reviewedAt?: string;
+  reviewedBy?: string;
+  /** Ret gerekçesi */
+  reviewNote?: string;
 }
 
 export interface FlightTicket {
@@ -345,10 +356,62 @@ export interface Announcement {
   body: LocalizedText;
   publishedAt: string;
   pinned: boolean;
+  /** Boşsa tüm filo; doluysa yalnızca bu gemilerdeki (gemide veya katılacak) personel */
+  vesselIds?: string[];
+  authorName?: string;
+  /** Okuyan kullanıcılar: userId → okunma zamanı */
+  reads?: Record<string, string>;
+}
+
+/** QMS dokümanı: personelin "Okudum, onaylıyorum" demesi gereken prosedür / form / sirküler */
+export interface QmsDocument {
+  id: string;
+  code: string;
+  title: string;
+  revision: string;
+  summary: string;
+  file?: AttachedFile;
+  publishedAt: string;
+  publishedBy?: string;
+  /** Boşsa tüm filo */
+  vesselIds?: string[];
+  /** Onaylayan kullanıcılar: userId → onay zamanı */
+  acks: Record<string, string>;
+  archived?: boolean;
+}
+
+/** Personel ile ofis arasındaki yazışma (her personel için tek konuşma) */
+export interface Message {
+  id: string;
+  /** Konuşmanın sahibi personel */
+  crewId: string;
+  fromUserId: string;
+  fromName: string;
+  /** true: ofisten personele · false: personelden ofise */
+  fromOffice: boolean;
+  body: string;
+  file?: AttachedFile;
+  createdAt: string;
+  readAt: string | null;
+}
+
+export type ComplaintCategory = "safety" | "harassment" | "food" | "work_hours" | "management" | "other";
+export type ComplaintStatus = "new" | "reviewing" | "closed";
+
+/** Anonim şikayet: gönderen kişiye ait HİÇBİR bilgi saklanmaz (kullanıcı, personel, gemi yok). Yalnızca takip kodu. */
+export interface Complaint {
+  id: string;
+  trackingCode: string;
+  category: ComplaintCategory;
+  subject: string;
+  body: string;
+  createdAt: string;
+  status: ComplaintStatus;
+  replies: { fromOffice: boolean; body: string; createdAt: string }[];
 }
 
 /** sign_off/sign_on: mürettebatın kendi talebi · master_change: kaptanın bir personel için ayrılış/değişim talebi */
-export type RequestType = "sign_off" | "sign_on" | "master_change";
+export type RequestType = "sign_off" | "sign_on" | "master_change" | "other";
 
 export type MasterRequestReason = "contract_end" | "crew_request" | "incompetent" | "medical" | "disciplinary" | "other";
 export type RequestStatus = "open" | "approved" | "rejected";
@@ -366,9 +429,11 @@ export interface CrewRequest {
   /** Talebi oluşturan kullanıcı (kaptan talebinde kaptan) */
   requestedByUserId?: string;
   masterReason?: MasterRequestReason;
+  respondedAt?: string;
+  respondedBy?: string;
 }
 
-export type NotificationType = "document" | "flight" | "request" | "announcement" | "contract";
+export type NotificationType = "document" | "flight" | "request" | "announcement" | "contract" | "message" | "qms" | "complaint";
 
 export interface AppNotification {
   id: string;

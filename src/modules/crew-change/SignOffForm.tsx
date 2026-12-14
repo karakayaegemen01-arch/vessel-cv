@@ -141,8 +141,8 @@ export function SignOffForm({
               </label>
             ))}
           </div>
-          {reliefKnown === "yes" && (
-            candidates.length === 0 ? (
+          {reliefKnown === "yes" &&
+            (candidates.length === 0 ? (
               <p className="rounded-md bg-amber-50 p-2 text-xs text-amber-800 dark:bg-amber-950/30 dark:text-amber-300">
                 {t("signOff.noSameRank", { rank: rankById.get(assignment.rankId)?.code ?? "" })}
               </p>
@@ -155,8 +155,7 @@ export function SignOffForm({
                   </option>
                 ))}
               </select>
-            )
-          )}
+            ))}
         </fieldset>
       )}
 

@@ -48,7 +48,7 @@ export const OFFICE_NAV: NavItem[] = [
   { key: "payroll", icon: Wallet, permission: "payroll.manage", phase: 5, group: "finance" },
   { key: "appraisals", icon: Star, permission: "appraisals.write", phase: 5, group: "finance" },
   { key: "announcements", icon: Megaphone, permission: "announcements.manage", phase: 3, group: "communication" },
-  { key: "qms", icon: BookOpenCheck, permission: "qms.manage", phase: 3, group: "communication" },
+  { key: "qms", icon: BookOpenCheck, permission: "qms.view", phase: 3, group: "communication" },
   { key: "requests", icon: Send, permission: "requests.manage", phase: 3, group: "communication" },
   { key: "inbox", icon: Inbox, permission: "inbox.use", phase: 3, group: "communication" },
   { key: "complaints", icon: EyeOff, permission: "complaints.read", phase: 3, group: "communication" },
@@ -89,4 +89,4 @@ export const MORE_ICON = MoreHorizontal;
 export const BRAND_ICON = Anchor;
 
 /** Tamamlanan son faz: menüde bundan sonraki modüller "F3, F5…" etiketiyle gösterilir */
-export const CURRENT_PHASE = 2;
+export const CURRENT_PHASE = 3;

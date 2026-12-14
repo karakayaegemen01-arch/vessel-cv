@@ -57,8 +57,10 @@ export function upcomingCrewChanges(assignments: Assignment[], days = 15): CrewC
 
 /** Yerine gelebilecek personel: ayrılanla AYNI rütbede, müsait veya izinde (gemide / başka göreve planlı değil) */
 export function reliefCandidates(rankId: string, crew: CrewMember[], assignments: Assignment[], excludeCrewId?: string) {
-  return crew.filter((c) => c.id !== excludeCrewId && c.rankId === rankId).filter((c) => {
-    const s = displayStatus(c, assignments);
-    return s === "available" || s === "on_leave";
-  });
+  return crew
+    .filter((c) => c.id !== excludeCrewId && c.rankId === rankId)
+    .filter((c) => {
+      const s = displayStatus(c, assignments);
+      return s === "available" || s === "on_leave";
+    });
 }
