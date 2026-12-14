@@ -645,7 +645,7 @@ export const en: Messages = {
     pendingShort: "{n} pending",
     noneCrew: "No expenses from the crew on board yet.",
     addForCrew: "Add Crew Expense",
-    hiddenDuplicates: "{n} expense(s) entered by the master are hidden: the crew member entered their own, so theirs is shown.",
+    hiddenDuplicates: "{n} expense(s) entered by the master are hidden: the crew member entered the same type and amount themselves, so theirs is shown.",
     title: "My Expenses",
     subtitleMaster: "Travel expenses for you and your vessel's crew",
     subtitleCrew: "Add your travel expenses and track approval",

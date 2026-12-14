@@ -43,10 +43,12 @@ export function ExpenseReview({
   const vesselIdOf = (e: TravelExpense) =>
     (assignments.find((x) => x.id === e.assignmentId) ?? assignments.find((x) => x.crewId === e.crewId && (x.status === "onboard" || x.status === "planned")))
       ?.vesselId;
-  // Aynı kişiye hem personel hem kaptan masraf girdiyse ofiste yalnızca personelin kendi girdiği görünür
+  // Kaptan, personelin kendi girdiği masrafın aynısını (aynı kişi, masraf türü, tutar ve para birimi) girdiyse
+  // ofiste yalnızca personelinki görünür. Farklı tutar ya da türdeki masraflar ayrı masraf sayılır ve gösterilir.
   const selfEntered = (e: TravelExpense) => e.submittedByCrewId === e.crewId;
-  const hasOwn = new Set(all.filter(selfEntered).map((e) => e.crewId));
-  const hidden = all.filter((e) => !selfEntered(e) && hasOwn.has(e.crewId) && e.status === "pending");
+  const dupKey = (e: TravelExpense) => `${e.crewId}|${e.category}|${e.amount}|${e.currency}`;
+  const ownKeys = new Set(all.filter(selfEntered).map(dupKey));
+  const hidden = all.filter((e) => !selfEntered(e) && ownKeys.has(dupKey(e)) && e.status === "pending");
   const expenses = all.filter((e) => !hidden.includes(e) && (!vesselFilter || vesselIdOf(e) === vesselFilter));
   const rows = expenses.filter((e) => (filter === "pending" ? e.status === "pending" : filter === "done" ? e.status !== "pending" : true));
   const groups = Array.from(new Set(rows.map((e) => e.crewId))).map((crewId) => ({ crewId, items: rows.filter((e) => e.crewId === crewId) }));

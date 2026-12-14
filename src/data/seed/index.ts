@@ -1132,13 +1132,13 @@ const expenses: TravelExpense[] = [
     createdAt: dateTime(-2, "09:00"),
   },
   {
-    // Kaptan da Kerem Yıldız adına masraf girmiş: personel kendisi girdiği için ofiste yalnızca personelinki görünür
+    // Kaptan da Kerem Yıldız adına aynı türde ve tutarda masraf girmiş: ofiste yalnızca personelinki görünür
     id: "ex-6",
     crewId: "c13",
     assignmentId: "a-c13",
     category: "hotel",
     date: day(-1),
-    amount: 150,
+    amount: 145,
     currency: "EUR",
     note: "Rotterdam otel (kaptan girdi)",
     submittedByUserId: "u-c08",

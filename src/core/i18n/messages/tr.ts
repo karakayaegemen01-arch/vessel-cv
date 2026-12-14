@@ -643,7 +643,7 @@ export const tr = {
     pendingShort: "{n} bekliyor",
     noneCrew: "Gemideki personelin henüz masrafı yok.",
     addForCrew: "Personel Masrafı Ekle",
-    hiddenDuplicates: "Kaptanın girdiği {n} masraf gizlendi: aynı kişi kendi masrafını girdiği için personelinki gösteriliyor.",
+    hiddenDuplicates: "Kaptanın girdiği {n} masraf gizlendi: personel aynı türde ve tutarda masrafı kendisi girdiği için personelinki gösteriliyor.",
     title: "Masraflarım",
     subtitleMaster: "Kendinizin ve geminizdeki personelin yol masrafları",
     subtitleCrew: "Yol masraflarınızı ekleyin, onay durumunu takip edin",
