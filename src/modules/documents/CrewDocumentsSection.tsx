@@ -37,12 +37,8 @@ export function CrewDocumentsSection({ docs, crew, title }: { docs: CrewDocument
   const [open, setOpen] = useState(false);
   const [viewing, setViewing] = useState<CrewDocument | null>(null);
 
-  const certs = docs
-    .filter((d) => CERTIFICATE_TYPES.includes(d.type))
-    .sort((a, b) => (a.expiresAt ?? "9999").localeCompare(b.expiresAt ?? "9999"));
-  const others = docs
-    .filter((d) => !CERTIFICATE_TYPES.includes(d.type))
-    .sort((a, b) => ORDER.indexOf(a.type) - ORDER.indexOf(b.type));
+  const certs = docs.filter((d) => CERTIFICATE_TYPES.includes(d.type)).sort((a, b) => (a.expiresAt ?? "9999").localeCompare(b.expiresAt ?? "9999"));
+  const others = docs.filter((d) => !CERTIFICATE_TYPES.includes(d.type)).sort((a, b) => ORDER.indexOf(a.type) - ORDER.indexOf(b.type));
   const worstCert = certs.find((c) => c.expiresAt)?.expiresAt ?? null;
 
   const before = others.filter((d) => ORDER.indexOf(d.type) < ORDER.indexOf("stcw"));
@@ -96,11 +92,7 @@ export function CrewDocumentsSection({ docs, crew, title }: { docs: CrewDocument
                 </Button>
               </span>
             </div>
-            {open && (
-              <ul className="mt-1 divide-y rounded-md border bg-muted/20 px-3">
-                {certs.map(row)}
-              </ul>
-            )}
+            {open && <ul className="mt-1 divide-y rounded-md border bg-muted/20 px-3">{certs.map(row)}</ul>}
           </li>
         )}
 

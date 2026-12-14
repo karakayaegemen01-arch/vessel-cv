@@ -6,7 +6,6 @@ import { DATA_CHANGED_EVENT as CHANGE_EVENT } from "@/core/events";
 import { getRepositories } from "@/data/provider";
 import type { AppNotification } from "@/domain/types";
 
-
 /** Oturumdaki kullanıcının bildirimleri. Okundu işaretlenince tüm ekranlar (ör. üst bardaki zil) güncellenir. */
 export function useNotifications() {
   const { user } = useSession();

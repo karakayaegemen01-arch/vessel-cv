@@ -39,7 +39,14 @@ export function TopBar() {
         <NotificationBell />
         <LanguageToggle />
         <ThemeToggle />
-        <Button variant="ghost" size="icon" className="hidden sm:inline-flex" onClick={resetDemo} title={t("common.resetDemo")} aria-label={t("common.resetDemo")}>
+        <Button
+          variant="ghost"
+          size="icon"
+          className="hidden sm:inline-flex"
+          onClick={resetDemo}
+          title={t("common.resetDemo")}
+          aria-label={t("common.resetDemo")}
+        >
           <RotateCcw className="h-4 w-4" />
         </Button>
         <Button variant="ghost" size="icon" onClick={logout} title={t("auth.logout")} aria-label={t("auth.logout")}>

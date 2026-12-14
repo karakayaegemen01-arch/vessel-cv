@@ -15,7 +15,6 @@ import { reliefNeeded } from "@/domain/rules/crew";
 import { isOnRadar } from "@/domain/rules/expiry";
 import { daysUntil, formatDate, formatDateTime } from "@/lib/utils";
 import { vesselScope } from "@/modules/scope";
-import { DashboardCharts } from "./DashboardCharts";
 import { CrewChangeProgram } from "./CrewChangeProgram";
 import { DashboardGrid, type DashboardWidget } from "./DashboardGrid";
 
@@ -119,15 +118,6 @@ export function DashboardView() {
         </div>
       ),
     },
-    ...(!scope
-      ? [
-          {
-            id: "charts",
-            title: t("dashLayout.w.charts"),
-            node: <DashboardCharts vessels={vessels} assignments={data.assignments} contracts={data.contracts} documents={data.documents} ranks={data.ranks} />,
-          },
-        ]
-      : []),
     {
       id: "crewChange",
       title: t("dashLayout.w.crewChange"),

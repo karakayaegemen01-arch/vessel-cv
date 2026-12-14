@@ -28,9 +28,7 @@ function SideNav({ onNavigate }: { onNavigate?: () => void }) {
         if (groupItems.length === 0) return null;
         return (
           <div key={group}>
-            <p className="mb-1 px-3 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-              {t(NAV_GROUP_LABELS[group])}
-            </p>
+            <p className="mb-1 px-3 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">{t(NAV_GROUP_LABELS[group])}</p>
             <ul className="flex flex-col gap-0.5">
               {groupItems.map((item) => {
                 const href = `/office/${item.key}`;
@@ -48,9 +46,7 @@ function SideNav({ onNavigate }: { onNavigate?: () => void }) {
                     >
                       <Icon className="h-4 w-4 shrink-0" />
                       <span className="truncate">{t(role === "master" && item.key === "fleet" ? "nav.myCrewList" : `nav.${item.key}`)}</span>
-                      {item.phase > CURRENT_PHASE && (
-                        <span className="ml-auto text-[10px] font-medium text-muted-foreground/70">F{item.phase}</span>
-                      )}
+                      {item.phase > CURRENT_PHASE && <span className="ml-auto text-[10px] font-medium text-muted-foreground/70">F{item.phase}</span>}
                     </Link>
                   </li>
                 );
@@ -82,9 +78,7 @@ export function OfficeShell({ children }: { children: ReactNode }) {
     <div className="min-h-screen">
       <TopBar />
       <div className="flex">
-        <aside className="sticky top-14 hidden h-[calc(100vh-3.5rem)] w-64 shrink-0 overflow-y-auto border-r bg-card md:block">
-          {ready && <SideNav />}
-        </aside>
+        <aside className="sticky top-14 hidden h-[calc(100vh-3.5rem)] w-64 shrink-0 overflow-y-auto border-r bg-card md:block">{ready && <SideNav />}</aside>
 
         {mobileOpen && (
           <div className="fixed inset-0 z-40 md:hidden">

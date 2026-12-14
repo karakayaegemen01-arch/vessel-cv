@@ -209,7 +209,15 @@ export function IsmView() {
       <p className="mt-2 text-xs text-muted-foreground">{t("ism.hint")}</p>
 
       {submitting && (
-        <Dialog open onClose={() => setSubmitting(null)} title={<p className="font-semibold">{t("ism.submit")} · {submitting.code}</p>}>
+        <Dialog
+          open
+          onClose={() => setSubmitting(null)}
+          title={
+            <p className="font-semibold">
+              {t("ism.submit")} · {submitting.code}
+            </p>
+          }
+        >
           <p className="mb-3 text-sm">{submitting.title[locale]}</p>
           <div className="space-y-3">
             <Field label={t("ism.file")}>
@@ -250,7 +258,15 @@ export function IsmView() {
       )}
 
       {returning && (
-        <Dialog open onClose={() => setReturning(null)} title={<p className="font-semibold">{t("ism.return")} · {returning.code}</p>}>
+        <Dialog
+          open
+          onClose={() => setReturning(null)}
+          title={
+            <p className="font-semibold">
+              {t("ism.return")} · {returning.code}
+            </p>
+          }
+        >
           <Field label={t("ism.returnReason")}>
             <Textarea value={note} onChange={(e) => setNote(e.target.value)} required />
           </Field>

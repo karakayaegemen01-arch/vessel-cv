@@ -42,10 +42,10 @@ export function VesselDetailView({ vesselId }: { vesselId: string }) {
   return (
     <>
       {role !== "master" && (
-      <Link href="/office/fleet" className="mb-4 inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground">
-        <ArrowLeft className="h-4 w-4" />
-        {t("fleet.back")}
-      </Link>
+        <Link href="/office/fleet" className="mb-4 inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground">
+          <ArrowLeft className="h-4 w-4" />
+          {t("fleet.back")}
+        </Link>
       )}
 
       <Card className="mb-5 overflow-hidden">
@@ -148,7 +148,10 @@ export function VesselDetailView({ vesselId }: { vesselId: string }) {
                   <td className="px-4 py-3">
                     <div className="flex items-center gap-1.5">
                       {alerts.openRequests.length > 0 && (
-                        <span title={t("fleet.alertOpenRequest")} className="rounded-md bg-amber-100 p-1 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300">
+                        <span
+                          title={t("fleet.alertOpenRequest")}
+                          className="rounded-md bg-amber-100 p-1 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300"
+                        >
                           <BellRing className="h-4 w-4" />
                         </span>
                       )}
@@ -158,7 +161,10 @@ export function VesselDetailView({ vesselId }: { vesselId: string }) {
                         </span>
                       )}
                       {alerts.relief && (
-                        <span title={t("fleet.alertReliefPlanned")} className="rounded-md bg-emerald-100 p-1 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300">
+                        <span
+                          title={t("fleet.alertReliefPlanned")}
+                          className="rounded-md bg-emerald-100 p-1 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300"
+                        >
                           <UserPlus className="h-4 w-4" />
                         </span>
                       )}

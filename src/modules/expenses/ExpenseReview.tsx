@@ -18,15 +18,18 @@ type Filter = "pending" | "done" | "all";
 
 /** Ofis: kişi bazında gruplanmış masrafları tam / kısmi onaylar veya reddeder */
 export function ExpenseReview({
-  expenses,
+  expenses: all,
   crew,
   assignments,
   vessels,
+  vesselFilter = "",
 }: {
   expenses: TravelExpense[];
   crew: CrewMember[];
   assignments: Assignment[];
   vessels: Vessel[];
+  /** Boş: tüm gemiler */
+  vesselFilter?: string;
 }) {
   const { t, locale } = useI18n();
   const { user } = useSession();
@@ -37,6 +40,14 @@ export function ExpenseReview({
   const [form, setForm] = useState({ amount: "", currency: "EUR" as TravelExpense["currency"], reason: "" });
   const reviewer = user?.fullName ?? "";
 
+  const vesselIdOf = (e: TravelExpense) =>
+    (assignments.find((x) => x.id === e.assignmentId) ?? assignments.find((x) => x.crewId === e.crewId && (x.status === "onboard" || x.status === "planned")))
+      ?.vesselId;
+  // Aynı kişiye hem personel hem kaptan masraf girdiyse ofiste yalnızca personelin kendi girdiği görünür
+  const selfEntered = (e: TravelExpense) => e.submittedByCrewId === e.crewId;
+  const hasOwn = new Set(all.filter(selfEntered).map((e) => e.crewId));
+  const hidden = all.filter((e) => !selfEntered(e) && hasOwn.has(e.crewId) && e.status === "pending");
+  const expenses = all.filter((e) => !hidden.includes(e) && (!vesselFilter || vesselIdOf(e) === vesselFilter));
   const rows = expenses.filter((e) => (filter === "pending" ? e.status === "pending" : filter === "done" ? e.status !== "pending" : true));
   const groups = Array.from(new Set(rows.map((e) => e.crewId))).map((crewId) => ({ crewId, items: rows.filter((e) => e.crewId === crewId) }));
   const person = (id: string) => crew.find((c) => c.id === id);
@@ -57,6 +68,7 @@ export function ExpenseReview({
         ))}
       </div>
       <p className="mb-3 text-xs text-muted-foreground">{t("expenses.reviewHint")}</p>
+      {hidden.length > 0 && <p className="mb-3 text-xs text-muted-foreground">{t("expenses.hiddenDuplicates", { n: hidden.length })}</p>}
 
       <div className="space-y-4">
         {groups.length === 0 && <p className="text-sm text-muted-foreground">{t("common.noItems")}</p>}

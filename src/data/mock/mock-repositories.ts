@@ -41,11 +41,7 @@ export function createMockRepositories(): Repositories {
         let rows = db.crew;
         if (filter?.status) rows = rows.filter((c) => c.status === filter.status);
         if (filter?.vesselId) {
-          const ids = new Set(
-            db.assignments
-              .filter((a) => a.vesselId === filter.vesselId && a.status === "onboard")
-              .map((a) => a.crewId),
-          );
+          const ids = new Set(db.assignments.filter((a) => a.vesselId === filter.vesselId && a.status === "onboard").map((a) => a.crewId));
           rows = rows.filter((c) => ids.has(c.id));
         }
         return delay(rows);
@@ -69,8 +65,7 @@ export function createMockRepositories(): Repositories {
     vessels: {
       list: () => delay(getDb().vessels),
       getById: (id) => delay(getDb().vessels.find((v) => v.id === id) ?? null),
-      listSafeManning: (vesselId) =>
-        delay(getDb().safeManning.filter((s) => !vesselId || s.vesselId === vesselId)),
+      listSafeManning: (vesselId) => delay(getDb().safeManning.filter((s) => !vesselId || s.vesselId === vesselId)),
     },
     reference: {
       listRanks: () => delay([...getDb().ranks].sort((a, b) => a.sortOrder - b.sortOrder)),
@@ -78,13 +73,7 @@ export function createMockRepositories(): Repositories {
     },
     assignments: {
       list: (filter) =>
-        delay(
-          getDb().assignments.filter(
-            (a) =>
-              (!filter?.crewId || a.crewId === filter.crewId) &&
-              (!filter?.vesselId || a.vesselId === filter.vesselId),
-          ),
-        ),
+        delay(getDb().assignments.filter((a) => (!filter?.crewId || a.crewId === filter.crewId) && (!filter?.vesselId || a.vesselId === filter.vesselId))),
       create: async (input) => {
         const assignment = { ...input, id: newId("a") };
         getDb().assignments.push(assignment);
@@ -101,23 +90,15 @@ export function createMockRepositories(): Repositories {
     },
     contracts: {
       list: (filter) =>
-        delay(
-          getDb().contracts.filter(
-            (k) =>
-              (!filter?.crewId || k.crewId === filter.crewId) &&
-              (!filter?.vesselId || k.vesselId === filter.vesselId),
-          ),
-        ),
+        delay(getDb().contracts.filter((k) => (!filter?.crewId || k.crewId === filter.crewId) && (!filter?.vesselId || k.vesselId === filter.vesselId))),
       create: (input) => insert(getDb().contracts, { ...input, id: newId("k") }),
       update: async (id, patch) => delay(patchIn(getDb().contracts, id, patch, "Contract")),
     },
     documents: {
-      list: (filter) =>
-        delay(getDb().documents.filter((d) => !filter?.crewId || d.crewId === filter.crewId)),
+      list: (filter) => delay(getDb().documents.filter((d) => !filter?.crewId || d.crewId === filter.crewId)),
     },
     travel: {
-      listTickets: (filter) =>
-        delay(getDb().tickets.filter((t) => !filter?.crewId || t.crewId === filter.crewId)),
+      listTickets: (filter) => delay(getDb().tickets.filter((t) => !filter?.crewId || t.crewId === filter.crewId)),
       createTicket: (input) => insert(getDb().tickets, { ...input, id: newId("t") }),
       removeTicket: (id) => removeFrom(getDb().tickets, id),
       listExpenses: (filter) =>
@@ -132,9 +113,7 @@ export function createMockRepositories(): Repositories {
     },
     payroll: {
       listItems: (filter) =>
-        delay(
-          (getDb().payrollItems ?? []).filter((p) => (!filter?.crewId || p.crewId === filter.crewId) && (!filter?.period || p.period === filter.period)),
-        ),
+        delay((getDb().payrollItems ?? []).filter((p) => (!filter?.crewId || p.crewId === filter.crewId) && (!filter?.period || p.period === filter.period))),
       createItem: (input) => {
         const db = getDb();
         db.payrollItems = db.payrollItems ?? [];
@@ -152,20 +131,13 @@ export function createMockRepositories(): Repositories {
       update: async (id, patch) => delay(patchIn(getDb().ism, id, patch, "ISM")),
     },
     announcements: {
-      list: () =>
-        delay(
-          [...getDb().announcements].sort(
-            (a, b) => Number(b.pinned) - Number(a.pinned) || b.publishedAt.localeCompare(a.publishedAt),
-          ),
-        ),
+      list: () => delay([...getDb().announcements].sort((a, b) => Number(b.pinned) - Number(a.pinned) || b.publishedAt.localeCompare(a.publishedAt))),
     },
     requests: {
       list: (filter) =>
         delay(
           getDb()
-            .requests.filter(
-              (r) => (!filter?.crewId || r.crewId === filter.crewId) && (!filter?.status || r.status === filter.status),
-            )
+            .requests.filter((r) => (!filter?.crewId || r.crewId === filter.crewId) && (!filter?.status || r.status === filter.status))
             .sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
         ),
       create: async (input) => {

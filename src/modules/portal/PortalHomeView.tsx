@@ -41,7 +41,9 @@ export function PortalHomeView() {
   const vessel = data.vessels.find((v) => v.id === contract?.vesselId);
   const rank = data.ranks.find((r) => r.id === contract?.rankId);
   const memberRank = data.ranks.find((r) => r.id === (contract?.rankId ?? data.member?.rankId));
-  const nextTicket = [...data.tickets].filter((tk) => daysUntil(tk.departureAt.slice(0, 10)) >= 0).sort((a, b) => a.departureAt.localeCompare(b.departureAt))[0];
+  const nextTicket = [...data.tickets]
+    .filter((tk) => daysUntil(tk.departureAt.slice(0, 10)) >= 0)
+    .sort((a, b) => a.departureAt.localeCompare(b.departureAt))[0];
   const alerts = data.documents.filter((d) => isOnRadar(d.expiresAt));
 
   let progress = 0;
@@ -56,9 +58,7 @@ export function PortalHomeView() {
     <div className="space-y-4">
       <h1 className="text-xl font-semibold">{t("portal.greeting", { name: data.member?.firstName ?? "" })}</h1>
 
-      {data.member && (
-        <ProfileCard member={data.member} rank={memberRank} contract={assignment ? contract : undefined} assignment={assignment} />
-      )}
+      {data.member && <ProfileCard member={data.member} rank={memberRank} contract={assignment ? contract : undefined} assignment={assignment} />}
 
       <Card className="overflow-hidden">
         <div className="bg-gradient-to-br from-sky-700 to-blue-900 p-4 text-white">

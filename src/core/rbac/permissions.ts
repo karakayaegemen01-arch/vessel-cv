@@ -11,7 +11,7 @@ export type Permission =
   | "fleet.view"
   | "contracts.view"
   | "contracts.manage"
-  | "contracts.sign" // gemide personel imzalı kontratı yükleme (kaptan)
+  | "contracts.sign" // personel imzalı kontratı yükleme: yalnızca kaptan ve personelin kendisi (ofis değil)
   | "expenses.submit" // masraf girme (kaptan, mürettebat)
   | "expenses.approve"
   | "travel.manage"
@@ -39,7 +39,6 @@ const MATRIX: Record<Role, Permission[] | "*"> = {
     "fleet.view",
     "contracts.view",
     "contracts.manage",
-    "contracts.sign",
     "expenses.approve",
     "travel.manage",
     "ism.manage",
@@ -64,12 +63,13 @@ const MATRIX: Record<Role, Permission[] | "*"> = {
     "ism.manage",
     "appraisals.write",
   ],
-  crew: ["portal.use", "expenses.submit"],
+  crew: ["portal.use", "expenses.submit", "contracts.sign"],
 };
 
 export function can(role: Role, permission: Permission): boolean {
   const granted = MATRIX[role];
-  if (granted === "*") return permission !== "portal.use" && permission !== "crewchange.request" && permission !== "expenses.submit";
+  if (granted === "*")
+    return permission !== "portal.use" && permission !== "crewchange.request" && permission !== "expenses.submit" && permission !== "contracts.sign";
   return granted.includes(permission);
 }
 

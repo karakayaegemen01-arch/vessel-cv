@@ -82,8 +82,13 @@ function fullYear(y: string) {
 }
 
 /** Metindeki tarih + saat çiftlerini sırasıyla bulur */
-function findDateTimes(text: string): string[] {
+function findDateTimes(text: string, ref?: { y: number; m: number; d: number }): string[] {
   const out: { at: number; value: string }[] = [];
+  // Yılı yazmayan biletler (ör. THY: "13-03 02:05", GDS: "13MAR 0205") için yıl düzenlenme tarihinden alınır;
+  // düzenlenme tarihinden önceki bir gün çıkarsa ertesi yıl kabul edilir.
+  const now = new Date();
+  const base = ref ?? { y: now.getFullYear(), m: now.getMonth() + 1, d: now.getDate() };
+  const yearFor = (mo: number, day: number) => (mo < base.m || (mo === base.m && day < base.d) ? base.y + 1 : base.y);
   const time = String.raw`(\d{1,2})[:.](\d{2})`;
   const patterns: [RegExp, (m: RegExpExecArray) => [number, number, number] | null][] = [
     // 25.12.2026 09:30  |  25/12/2026 09:30
@@ -96,6 +101,16 @@ function findDateTimes(text: string): string[] {
       (m) => {
         const mo = monthOf(m[2]);
         return mo ? [fullYear(m[3]), mo, Number(m[1])] : null;
+      },
+    ],
+    // 13-03 02:05 (gün-ay, yıl yok)
+    [new RegExp(String.raw`\b(\d{1,2})-(\d{1,2})\s+` + time, "g"), (m) => [yearFor(Number(m[2]), Number(m[1])), Number(m[2]), Number(m[1])]],
+    // 13MAR 0205 | 13MAR 02:05 (yıl yok)
+    [
+      /\b(\d{1,2})([A-Z]{3})\s+(\d{2})[:.]?(\d{2})\b/g,
+      (m) => {
+        const mo = monthOf(m[2]);
+        return mo ? [yearFor(mo, Number(m[1])), mo, Number(m[1])] : null;
       },
     ],
   ];
@@ -138,21 +153,36 @@ export function parseTicketText(raw: string, crewNames: { id: string; first: str
     r.airline = AIRLINES[flight[1]];
   }
 
-  const route = /\b([A-Z]{3})\s*(?:-|–|→|>|\/|TO)\s*([A-Z]{3})\b/.exec(up.replace(/\b(PNR|TKT|PAX|MRS?|EUR|USD|TRY)\b/g, "   "));
+  const NOT_AIRPORTS = new Set([...NOT_CODES, "DAY", "MON", "DEP", "ARR", "NVB", "NVA", "CLS", "BAG", "TAX", "FEE", "YOL", "THE", "AND"]);
+  // 1) ŞEHİR/IATA (THY): "ISTANBUL/IST", "HEYDAR/GYD"
+  const cityIata = Array.from(up.matchAll(/(?:^|\s)[A-ZÇĞİÖŞÜ][A-ZÇĞİÖŞÜ.]{2,30}\/([A-Z]{3})(?=\s|$)/g))
+    .map((m) => m[1])
+    .filter((c) => !NOT_AIRPORTS.has(c));
+  // 2) Parantez içi: "Istanbul (IST)"
   const parens = Array.from(up.matchAll(/\(([A-Z]{3})\)/g))
     .map((m) => m[1])
-    .filter((c) => !NOT_CODES.has(c));
-  if (parens.length >= 2) {
-    r.fromAirport = parens[0];
-    r.toAirport = parens[1];
+    .filter((c) => !NOT_AIRPORTS.has(c));
+  // 3) IST - AMS
+  const route = Array.from(up.matchAll(/\b([A-Z]{3})\s*(?:-|–|>|\/|TO)\s*([A-Z]{3})\b/g)).find((m) => !NOT_AIRPORTS.has(m[1]) && !NOT_AIRPORTS.has(m[2]));
+  const list = cityIata.length >= 2 ? cityIata : parens.length >= 2 ? parens : null;
+  if (list) {
+    r.fromAirport = list[0];
+    r.toAirport = list[list.length - 1];
   } else if (route) {
     r.fromAirport = route[1];
     r.toAirport = route[2];
   }
 
-  const dts = findDateTimes(text);
+  // Düzenlenme tarihi (yılsız tarihler için): "10MAR26", "10MART26", "Issue Date : 10.03.2026"
+  let ref: { y: number; m: number; d: number } | undefined;
+  const issue = /(?:ISSUE DATE|DÜZENLENDİĞİ TARİH|DATE OF ISSUE)[^0-9]{0,12}(\d{1,2})([A-ZÇĞİÖŞÜ]{3,4})(\d{2})\b/.exec(up);
+  if (issue && monthOf(issue[2])) ref = { y: fullYear(issue[3]), m: monthOf(issue[2])!, d: Number(issue[1]) };
+  const issueNum = !ref && /(?:ISSUE DATE|DÜZENLENDİĞİ TARİH|DATE OF ISSUE)[^0-9]{0,12}(\d{1,2})[./](\d{1,2})[./](\d{2,4})/.exec(up);
+  if (issueNum) ref = { y: fullYear(issueNum[3]), m: Number(issueNum[2]), d: Number(issueNum[1]) };
+  // Düzenlenme tarihinin kendisi uçuş tarihi sanılmasın
+  const dts = findDateTimes(text.replace(/(Issue Date|Düzenlendiği Tarih|Date of Issue)[^\n]{0,40}/gi, " "), ref);
   if (dts[0]) r.departure = dts[0];
-  if (dts[1]) r.arrival = dts[1];
+  if (dts.length > 1) r.arrival = dts[dts.length - 1 - (dts.length % 2 === 0 ? 0 : 1)] ?? dts[1];
 
   const priceRe = (label: string) => new RegExp(`(?:${label})[^0-9€$₺]{0,25}?(EUR|USD|TRY|TL|€|\\$|₺)?\\s?(\\d[\\d.,]*)\\s?(EUR|USD|TRY|TL|€|\\$|₺)?`).exec(up);
   const price = priceRe("GRAND TOTAL|TOTAL|TOPLAM|GENEL TOPLAM") ?? priceRe("FARE|ÜCRET|UCRET|AMOUNT|TUTAR");

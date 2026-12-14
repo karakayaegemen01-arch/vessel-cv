@@ -33,9 +33,7 @@ export function UsersView() {
   }, []);
   if (!data) return <Loading />;
 
-  const rows = [...data.users]
-    .filter((u) => !roleFilter || u.role === roleFilter)
-    .sort((a, b) => (b.createdAt ?? "").localeCompare(a.createdAt ?? ""));
+  const rows = [...data.users].filter((u) => !roleFilter || u.role === roleFilter).sort((a, b) => (b.createdAt ?? "").localeCompare(a.createdAt ?? ""));
   const withoutAccount = data.crew.filter((c) => !data.users.some((u) => u.crewMemberId === c.id)).length;
 
   return (

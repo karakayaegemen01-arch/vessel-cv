@@ -1131,7 +1131,23 @@ const expenses: TravelExpense[] = [
     status: "pending",
     createdAt: dateTime(-2, "09:00"),
   },
+  {
+    // Kaptan da Kerem Yıldız adına masraf girmiş: personel kendisi girdiği için ofiste yalnızca personelinki görünür
+    id: "ex-6",
+    crewId: "c13",
+    assignmentId: "a-c13",
+    category: "hotel",
+    date: day(-1),
+    amount: 150,
+    currency: "EUR",
+    note: "Rotterdam otel (kaptan girdi)",
+    submittedByUserId: "u-c08",
+    submittedByName: "Kpt. Murat Demir",
+    status: "pending",
+    createdAt: dateTime(-1, "18:00"),
+  },
 ];
+expenses.forEach((e) => (e.submittedByCrewId = users.find((u) => u.id === e.submittedByUserId)?.crewMemberId));
 
 const payrollItems: PayrollItem[] = [
   {
@@ -1158,37 +1174,8 @@ const payrollItems: PayrollItem[] = [
   },
 ];
 
-// ISM / SMS formları (gemiden ofise)
-const ismTemplates: { code: string; tr: string; en: string; period: IsmDocument["period"] }[] = [
-  { code: "SMS-03", tr: "Haftalık Güvenlik Turu Kontrol Listesi", en: "Weekly Safety Round Checklist", period: "weekly" },
-  { code: "SMS-07", tr: "Aylık Emniyet Toplantısı Tutanağı", en: "Monthly Safety Committee Minutes", period: "monthly" },
-  { code: "SMS-11", tr: "Tatbikat Raporu (Yangın / Gemiyi Terk)", en: "Drill Report (Fire / Abandon Ship)", period: "monthly" },
-  { code: "SMS-15", tr: "Kaptanın Gözden Geçirme Raporu", en: "Master's Review Report", period: "quarterly" },
-  { code: "SMS-21", tr: "Sefer Planı (Passage Plan) Onayı", en: "Passage Plan Approval", period: "voyage" },
-];
+// ISM evrakları: son fazda şirketin vereceği evrak listesiyle doldurulacak (şimdilik boş)
 const ism: IsmDocument[] = [];
-["v-anadolu", "v-ege"].forEach((vesselId, vi) => {
-  ismTemplates.forEach((t, ti) => {
-    const offsets: Record<string, number> = { weekly: 3, monthly: 9, quarterly: 40, voyage: 6 };
-    // Bazıları gönderilmiş, biri gecikmiş, biri incelenmiş olsun
-    const variant = (vi * 5 + ti) % 5;
-    const due = variant === 2 ? -4 : offsets[t.period] - vi;
-    const status: IsmDocument["status"] = variant === 0 ? "submitted" : variant === 3 ? "reviewed" : "pending";
-    ism.push({
-      id: `ism-${vesselId}-${t.code}`,
-      vesselId,
-      code: t.code,
-      title: { tr: t.tr, en: t.en },
-      period: t.period,
-      dueDate: day(due),
-      status,
-      submittedAt: status !== "pending" ? dateTime(-1 - ti, "16:20") : undefined,
-      submittedBy: status !== "pending" ? (vesselId === "v-anadolu" ? "Kpt. Ahmet Yılmaz" : "Kpt. Murat Demir") : undefined,
-      fileName: status !== "pending" ? `${t.code}-${vesselId}.pdf` : undefined,
-      reviewedAt: status === "reviewed" ? dateTime(-ti, "11:00") : undefined,
-    });
-  });
-});
 
 // Ofis ve kaptan bildirimleri
 const officeNotes: Omit<AppNotification, "id" | "userId">[] = [

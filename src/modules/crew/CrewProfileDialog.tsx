@@ -35,9 +35,7 @@ export function CrewProfileDialog({ crewId, data, onClose }: { crewId: string | 
   const leave = daysOnLeave(crew.id, data.assignments);
   const vesselName = (id: string) => data.vessels.find((v) => v.id === id)?.name ?? "—";
   const service = monthsAndDays(crew.companyJoinDate);
-  const lastContract = data.contracts
-    .filter((k) => k.crewId === crew.id && k.status !== "draft")
-    .sort((a, b) => b.startDate.localeCompare(a.startDate))[0];
+  const lastContract = data.contracts.filter((k) => k.crewId === crew.id && k.status !== "draft").sort((a, b) => b.startDate.localeCompare(a.startDate))[0];
   const docs = data.documents.filter((d) => d.crewId === crew.id);
   const showWage = can(role, "crew.sensitive");
   const showContact = can(role, "crew.contact");

@@ -20,7 +20,10 @@ export function ExpenseEntryForm({
   assignmentFor,
   onDone,
   onCancel,
+  pickCrew,
 }: {
+  /** Kaptanın "Personel Masrafı Ekle" akışı: personel seçimi her zaman gösterilir */
+  pickCrew?: boolean;
   /** Kaptan için gemideki personel listesi; personel için yalnızca kendisi */
   crewOptions: CrewMember[];
   defaultCrewId: string;
@@ -71,7 +74,7 @@ export function ExpenseEntryForm({
         </p>
       )}
 
-      {crewOptions.length > 1 && (
+      {(pickCrew || crewOptions.length > 1) && (
         <Field label={t("contracts.crew")}>
           <Select value={crewId} onChange={(e) => setCrewId(e.target.value)}>
             {crewOptions.map((c) => (

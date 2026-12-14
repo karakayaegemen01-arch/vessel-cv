@@ -13,7 +13,7 @@ function money(n: number, c: string) {
 
 export async function submitExpense(input: Omit<TravelExpense, "id" | "createdAt" | "status">, by: User) {
   const repos = getRepositories();
-  await repos.travel.createExpense({ ...input, status: "pending", submittedByUserId: by.id, submittedByName: by.fullName });
+  await repos.travel.createExpense({ ...input, status: "pending", submittedByUserId: by.id, submittedByName: by.fullName, submittedByCrewId: by.crewMemberId });
   const [users, crew] = await Promise.all([repos.users.list(), repos.crew.getById(input.crewId)]);
   const name = crew ? `${crew.firstName} ${crew.lastName}` : "";
   for (const u of users.filter((x) => x.role === "admin" || x.role === "crewing")) {

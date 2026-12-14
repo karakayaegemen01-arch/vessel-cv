@@ -4,7 +4,7 @@
 import { buildSeed, type SeedData } from "@/data/seed";
 import { storageGet, storageRemove, storageSet } from "@/lib/storage";
 
-const STORAGE_KEY = "vessel-cv:db:v13";
+const STORAGE_KEY = "vessel-cv:db:v14";
 
 let memory: SeedData | null = null;
 

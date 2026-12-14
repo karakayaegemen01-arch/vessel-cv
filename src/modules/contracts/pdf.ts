@@ -499,7 +499,7 @@ function drawAnnex(doc: JsPDF, f: ContractFields) {
   const L = 20;
   const R = 190;
   const TOP = 16;
-  const BOTTOM = 280;
+  const BOTTOM = 283;
   let page = 1;
   let y = TOP;
 
@@ -581,7 +581,7 @@ function drawAnnex(doc: JsPDF, f: ContractFields) {
       typeof blk.s === "string" ? fill(blk.s, f) : (blk.s ?? []).flatMap(([t, b]) => fill(t, f).map(([x, bb]) => [x, bb || b === 1] as [string, boolean]));
     switch (blk.t) {
       case "gap":
-        y += 2.2;
+        y += 1.6;
         break;
       case "title":
         ensure(8);
@@ -624,20 +624,17 @@ function drawAnnex(doc: JsPDF, f: ContractFields) {
       default: {
         const indent = blk.m ? 5 : blk.i ? 4 : 0;
         // Onay cümlesi imza satırlarıyla aynı sayfada kalsın
-        ensure(typeof blk.s === "string" && blk.s.startsWith("Bu sözleşmenin içeriğini") ? 45 : 4);
+        ensure(typeof blk.s === "string" && blk.s.startsWith("Bu sözleşmenin içeriğini") ? 30 : 4);
         if (blk.m) {
           doc.setFont("Noto", "normal");
           doc.setFontSize(7.5);
           doc.text(blk.m, L, y);
         }
-        para(raw, L + indent, R - L - indent, 7.5, 3.4, !blk.m || raw.reduce((s, [t]) => s + t.length, 0) > 140);
-        y += 1.3;
+        para(raw, L + indent, R - L - indent, 7.5, 3.28, !blk.m || raw.reduce((s, [t]) => s + t.length, 0) > 140);
+        y += 1.0;
       }
     }
   }
-  // İmza alanı için boşluk
-  y += 18;
-  ensure(4);
   footer();
 }
 

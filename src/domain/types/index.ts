@@ -165,6 +165,8 @@ export interface TravelExpense {
   /** Masrafı giren kişi (kaptan veya personelin kendisi) */
   submittedByUserId?: string;
   submittedByName?: string;
+  /** Masrafı giren kişinin personel kaydı (kendi masrafını mı girdi, kaptan mı girdi ayrımı için) */
+  submittedByCrewId?: string;
   status: ExpenseStatus;
   approvedAmount?: number;
   approvedCurrency?: "USD" | "EUR" | "TRY";

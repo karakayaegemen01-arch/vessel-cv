@@ -42,6 +42,7 @@ export const tr = {
     actingAs: "Görüntülenen kullanıcı",
   },
   nav: {
+    myContract: "Kontratım",
     expenses: "Masraflarım",
     dashboard: "Dashboard",
     crew: "Personel Havuzu",
@@ -79,7 +80,7 @@ export const tr = {
   modules: {
     contracts: "Personel bazlı kontrat oluşturma, PDF yükleme ve kontrat geçmişi.",
     travel: "Uçak bileti (PNR, uçuş bilgisi, PDF) ve yol masrafı kayıtları.",
-    ism: "Ofis ve gemi ISM evraklarının takibi.",
+    ism: "ISM evrakları son fazda, şirketin vereceği evrak listesine göre düzenlenecek.",
     approvals: "Yüklenen belgelerin yan yana önizleme ile onay / ret işlemleri.",
     payroll: "Aylık bordro PDF yükleme ve allotment ödeme takibi.",
     appraisals: "Kaptan ve ofis tarafından doldurulan performans değerlendirmeleri.",
@@ -432,6 +433,12 @@ export const tr = {
     signOnRelief: "Yerine geldiği {name} aynı tarihte izne ayrılmış olarak işaretlenecek.",
   },
   travel: {
+    departureTime: "Kalkış saati",
+    arrivalTime: "Varış saati",
+    arrivalBeforeDeparture: "Varış, kalkıştan önce olamaz.",
+    vesselFilter: "Gemi",
+    noTicketCandidates: "Katılışı ya da ayrılışı planlanmış personel yok.",
+    ticketFilters: { upcoming: "Yaklaşan", past: "Gerçekleşen", all: "Tümü" },
     scanTitle: "Bilet PDF'ini seçin — bilgiler otomatik doldurulur",
     scanHint: "PNR, uçuş no, havalimanları, tarih/saat, ücret ve yolcu adı okunur. Sonra kontrol edip kaydedin.",
     scanOk: "Bilet okundu: {n} bilgi otomatik dolduruldu. Lütfen kontrol edin.",
@@ -621,6 +628,8 @@ export const tr = {
       'Ofisin imzalayıp gönderdiği kontratları personele imzalatın ve "Personel imzalı yükle" ile geri gönderin. İki imza tamamlanınca kontrat geçerli olur.',
   },
   expenses: {
+    addForCrew: "Personel Masrafı Ekle",
+    hiddenDuplicates: "Kaptanın girdiği {n} masraf gizlendi: aynı kişi kendi masrafını girdiği için personelinki gösteriliyor.",
     title: "Masraflarım",
     subtitleMaster: "Kendinizin ve geminizdeki personelin yol masrafları",
     subtitleCrew: "Yol masraflarınızı ekleyin, onay durumunu takip edin",
@@ -680,6 +689,13 @@ export const tr = {
     consolidated: "Konsolide ücret",
     bonus: "Şirket ikramiyesi",
     otRate: "Fazla mesai raici (saat)",
+  },
+  myContract: {
+    subtitle: "Kontratlarınız ve imza durumu",
+    none: "Henüz kontratınız yok.",
+    signHint:
+      "Ofis kontratı imzalayıp gönderdi. PDF'i indirip imzalayın, sonra imzalı halini fotoğraf veya PDF olarak yükleyin. Kaptanınız da sizin yerinize yükleyebilir.",
+    upload: "İmzalı kontratı yükle",
   },
 };
 

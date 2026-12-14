@@ -47,7 +47,12 @@ export function AttachedFileViewer({ file, onClose }: { file: AttachedFile; onCl
           <p className="truncate text-sm font-semibold">{file.name}</p>
           <div className="flex items-center gap-1">
             {url && (
-              <a href={url} download={file.name} className="inline-flex h-9 w-9 items-center justify-center rounded-md hover:bg-muted" aria-label={t("docs.download")}>
+              <a
+                href={url}
+                download={file.name}
+                className="inline-flex h-9 w-9 items-center justify-center rounded-md hover:bg-muted"
+                aria-label={t("docs.download")}
+              >
                 <Download className="h-4 w-4" />
               </a>
             )}

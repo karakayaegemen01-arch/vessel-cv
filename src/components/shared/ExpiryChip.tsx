@@ -20,7 +20,6 @@ export function ExpiryChip({ expiresAt }: { expiresAt: string | null }) {
   const level = getExpiryLevel(expiresAt);
   if (!expiresAt) return <Badge tone="neutral">{t("common.noExpiry")}</Badge>;
   const days = daysUntil(expiresAt);
-  const label =
-    days < 0 ? t("common.expiredAgo", { n: Math.abs(days) }) : days === 0 ? t("common.today") : t("common.daysLeft", { n: days });
+  const label = days < 0 ? t("common.expiredAgo", { n: Math.abs(days) }) : days === 0 ? t("common.today") : t("common.daysLeft", { n: days });
   return <Badge tone={toneByLevel[level]}>{label}</Badge>;
 }

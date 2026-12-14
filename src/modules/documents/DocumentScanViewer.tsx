@@ -39,7 +39,12 @@ export function DocumentScanViewer({ doc, crew, onClose }: { doc: CrewDocument; 
           </div>
           <div className="flex items-center gap-1">
             {doc.scanUrl && (
-              <a href={doc.scanUrl} download className="inline-flex h-9 w-9 items-center justify-center rounded-md hover:bg-muted" aria-label={t("docs.download")}>
+              <a
+                href={doc.scanUrl}
+                download
+                className="inline-flex h-9 w-9 items-center justify-center rounded-md hover:bg-muted"
+                aria-label={t("docs.download")}
+              >
                 <Download className="h-4 w-4" />
               </a>
             )}
@@ -71,14 +76,14 @@ export function DocumentScanViewer({ doc, crew, onClose }: { doc: CrewDocument; 
                 <div className="text-center">
                   <Anchor className="mx-auto h-10 w-10 text-[#1f3b63]" />
                   <p className="mt-2 text-[10px] uppercase tracking-[0.25em] text-neutral-600 sm:text-xs">{doc.issuingAuthority}</p>
-                  <p lang="en" className="mt-4 text-sm font-bold uppercase leading-snug tracking-wide text-[#1f3b63] sm:text-lg">{doc.title}</p>
+                  <p lang="en" className="mt-4 text-sm font-bold uppercase leading-snug tracking-wide text-[#1f3b63] sm:text-lg">
+                    {doc.title}
+                  </p>
                 </div>
 
                 <div className="mt-6 space-y-1 text-center text-xs sm:text-sm">
                   <p className="italic text-neutral-600">{t("docs.scanCertifies")}</p>
-                  <p className="text-base font-bold uppercase sm:text-xl">
-                    {crew ? `${crew.firstName} ${crew.lastName}` : "—"}
-                  </p>
+                  <p className="text-base font-bold uppercase sm:text-xl">{crew ? `${crew.firstName} ${crew.lastName}` : "—"}</p>
                   {crew && (
                     <p className="text-neutral-600">
                       {t("docs.scanBorn")}: {formatDate(crew.birthDate, locale)} · {crew.nationality}

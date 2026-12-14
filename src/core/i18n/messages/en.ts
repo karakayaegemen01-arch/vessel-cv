@@ -44,6 +44,7 @@ export const en: Messages = {
     actingAs: "Viewing as",
   },
   nav: {
+    myContract: "My Contract",
     expenses: "My Expenses",
     dashboard: "Dashboard",
     crew: "Crew Pool",
@@ -81,7 +82,7 @@ export const en: Messages = {
   modules: {
     contracts: "Create contracts per crew member, upload PDFs and view contract history.",
     travel: "Flight tickets (PNR, flight details, PDF) and travel expense records.",
-    ism: "Tracking of office and vessel ISM documents.",
+    ism: "ISM documents will be set up in the final phase, based on the company's own document list.",
     approvals: "Approve or reject uploaded documents with a side-by-side preview.",
     payroll: "Monthly payslip PDF upload and allotment payment tracking.",
     appraisals: "Performance appraisals completed by the master and the office.",
@@ -434,6 +435,12 @@ export const en: Messages = {
     signOnRelief: "{name}, who is being relieved, will be marked as signed off on the same date.",
   },
   travel: {
+    departureTime: "Departure time",
+    arrivalTime: "Arrival time",
+    arrivalBeforeDeparture: "Arrival cannot be before departure.",
+    vesselFilter: "Vessel",
+    noTicketCandidates: "No crew with a planned joining or sign-off.",
+    ticketFilters: { upcoming: "Upcoming", past: "Completed", all: "All" },
     scanTitle: "Pick the ticket PDF — fields fill in automatically",
     scanHint: "PNR, flight no, airports, date/time, fare and passenger name are read. Check and save.",
     scanOk: "Ticket read: {n} fields filled automatically. Please check them.",
@@ -623,6 +630,8 @@ export const en: Messages = {
       'Have the crew member sign contracts sent by the office and return them with "Upload crew-signed". With both signatures the contract becomes valid.',
   },
   expenses: {
+    addForCrew: "Add Crew Expense",
+    hiddenDuplicates: "{n} expense(s) entered by the master are hidden: the crew member entered their own, so theirs is shown.",
     title: "My Expenses",
     subtitleMaster: "Travel expenses for you and your vessel's crew",
     subtitleCrew: "Add your travel expenses and track approval",
@@ -682,5 +691,12 @@ export const en: Messages = {
     consolidated: "Consolidated wage",
     bonus: "Company bonus",
     otRate: "Overtime rate (hour)",
+  },
+  myContract: {
+    subtitle: "Your contracts and signing status",
+    none: "You have no contracts yet.",
+    signHint:
+      "The office has signed and sent your contract. Download the PDF, sign it, then upload the signed copy as a photo or PDF. Your master can also upload it for you.",
+    upload: "Upload signed contract",
   },
 };

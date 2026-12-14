@@ -146,39 +146,39 @@ export function CrewDetailDialog({ assignmentId, data, onClose }: { assignmentId
           {(showWage || showContact) && crew && (
             <div className="mb-4 grid gap-3 sm:grid-cols-3">
               {showWage && (
-              <div className="rounded-lg border p-3">
-                <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                  <Wallet className="h-3.5 w-3.5" />
-                  {t("fleet.colWage")}
-                </p>
-                <p className="mt-1 font-semibold">{contract ? formatMoney(contract.basicWage, contract.currency, locale) : "—"}</p>
-                <p className="text-xs text-muted-foreground">{t("fleet.perMonth")}</p>
-              </div>
+                <div className="rounded-lg border p-3">
+                  <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                    <Wallet className="h-3.5 w-3.5" />
+                    {t("fleet.colWage")}
+                  </p>
+                  <p className="mt-1 font-semibold">{contract ? formatMoney(contract.basicWage, contract.currency, locale) : "—"}</p>
+                  <p className="text-xs text-muted-foreground">{t("fleet.perMonth")}</p>
+                </div>
               )}
               {showContact && (
-              <div className="rounded-lg border p-3">
-                <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                  <Phone className="h-3.5 w-3.5" />
-                  {t("fleet.ownPhone")}
-                </p>
-                <a href={`tel:${crew.phone.replace(/\s/g, "")}`} className="mt-1 block font-semibold hover:underline">
-                  {crew.phone}
-                </a>
-              </div>
+                <div className="rounded-lg border p-3">
+                  <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                    <Phone className="h-3.5 w-3.5" />
+                    {t("fleet.ownPhone")}
+                  </p>
+                  <a href={`tel:${crew.phone.replace(/\s/g, "")}`} className="mt-1 block font-semibold hover:underline">
+                    {crew.phone}
+                  </a>
+                </div>
               )}
               {showContact && (
-              <div className="rounded-lg border p-3">
-                <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                  <Phone className="h-3.5 w-3.5" />
-                  {t("fleet.kinPhone")}
-                </p>
-                <a href={`tel:${crew.nextOfKin.phone.replace(/\s/g, "")}`} className="mt-1 block font-semibold hover:underline">
-                  {crew.nextOfKin.phone}
-                </a>
-                <p className="text-xs text-muted-foreground">
-                  {crew.nextOfKin.name} · {t(`fleet.kin.${crew.nextOfKin.relation}`)}
-                </p>
-              </div>
+                <div className="rounded-lg border p-3">
+                  <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                    <Phone className="h-3.5 w-3.5" />
+                    {t("fleet.kinPhone")}
+                  </p>
+                  <a href={`tel:${crew.nextOfKin.phone.replace(/\s/g, "")}`} className="mt-1 block font-semibold hover:underline">
+                    {crew.nextOfKin.phone}
+                  </a>
+                  <p className="text-xs text-muted-foreground">
+                    {crew.nextOfKin.name} · {t(`fleet.kin.${crew.nextOfKin.relation}`)}
+                  </p>
+                </div>
               )}
             </div>
           )}

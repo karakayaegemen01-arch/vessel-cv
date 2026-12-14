@@ -36,7 +36,15 @@ export default function LoginPage() {
     <AuthCard title={t("auth.loginTitle")} subtitle={t("auth.loginSubtitle")}>
       <form onSubmit={submit} className="space-y-4">
         <Field label={t("auth.phone")}>
-          <Input type="tel" inputMode="tel" autoComplete="tel" placeholder="+90 5xx xxx xx xx" value={phone} onChange={(e) => setPhone(e.target.value)} required />
+          <Input
+            type="tel"
+            inputMode="tel"
+            autoComplete="tel"
+            placeholder="+90 5xx xxx xx xx"
+            value={phone}
+            onChange={(e) => setPhone(e.target.value)}
+            required
+          />
         </Field>
         <Field label={t("auth.password")} error={error}>
           <Input type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required />

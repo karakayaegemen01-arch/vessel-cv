@@ -133,7 +133,7 @@ export function ContractsView() {
         }
       />
 
-      <div className="mb-4 rounded-lg border bg-muted/30 p-3 text-xs text-muted-foreground">{t(canManage ? "signing.flowOffice" : "signing.flowMaster")}</div>
+      {!canManage && <div className="mb-4 rounded-lg border bg-muted/30 p-3 text-xs text-muted-foreground">{t("signing.flowMaster")}</div>}
 
       {pending.length > 0 && (
         <Card className="mb-4 border-amber-300 dark:border-amber-900">

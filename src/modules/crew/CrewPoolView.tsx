@@ -102,8 +102,7 @@ export function CrewPoolView() {
     setService("");
     setRegular("");
   };
-  const formatService = (m: number) =>
-    m >= 12 ? t("crew.serviceYM", { y: Math.floor(m / 12), m: m % 12 }) : t("crew.serviceM", { m });
+  const formatService = (m: number) => (m >= 12 ? t("crew.serviceYM", { y: Math.floor(m / 12), m: m % 12 }) : t("crew.serviceM", { m }));
 
   return (
     <>

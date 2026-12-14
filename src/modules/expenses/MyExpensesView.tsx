@@ -1,6 +1,6 @@
 "use client";
 
-import { Paperclip, PenLine, Plus, Trash2 } from "lucide-react";
+import { Paperclip, PenLine, Plus, Trash2, Users } from "lucide-react";
 import { useState } from "react";
 import { Loading } from "@/components/shared/Loading";
 import { PageHeader } from "@/components/shared/PageHeader";
@@ -23,7 +23,8 @@ import { deleteOwnExpense } from "./service";
 export function MyExpensesView() {
   const { t, locale } = useI18n();
   const { user, role } = useSession();
-  const [adding, setAdding] = useState(false);
+  // self: kendi masrafı · crew: kaptanın gemideki bir personel adına girdiği masraf
+  const [adding, setAdding] = useState<"self" | "crew" | null>(null);
   const [viewing, setViewing] = useState<AttachedFile | null>(null);
 
   const { data } = useRepoQuery(async (r) => {
@@ -37,9 +38,9 @@ export function MyExpensesView() {
   const vesselCrewIds = new Set(
     data.assignments.filter((a) => a.vesselId === vesselId && (a.status === "onboard" || a.status === "planned")).map((a) => a.crewId),
   );
-  const crewOptions = isMaster
-    ? data.crew.filter((c) => vesselCrewIds.has(c.id) || c.id === user.crewMemberId)
-    : data.crew.filter((c) => c.id === user.crewMemberId);
+  const selfOptions = data.crew.filter((c) => c.id === user.crewMemberId);
+  const otherCrew = isMaster ? data.crew.filter((c) => vesselCrewIds.has(c.id) && c.id !== user.crewMemberId) : [];
+  const crewOptions = adding === "crew" ? otherCrew : selfOptions;
   const rows = data.expenses.filter((e) => (isMaster ? vesselCrewIds.has(e.crewId) || e.submittedByUserId === user.id : e.crewId === user.crewMemberId));
   const name = (id: string) => {
     const c = data.crew.find((x) => x.id === id);
@@ -55,10 +56,18 @@ export function MyExpensesView() {
         title={t("expenses.title")}
         subtitle={isMaster ? t("expenses.subtitleMaster") : t("expenses.subtitleCrew")}
         actions={
-          <Button onClick={() => setAdding(true)} disabled={crewOptions.length === 0}>
-            <Plus className="h-4 w-4" />
-            {t("expenses.add")}
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            {isMaster && (
+              <Button variant="outline" onClick={() => setAdding("crew")} disabled={otherCrew.length === 0}>
+                <Users className="h-4 w-4" />
+                {t("expenses.addForCrew")}
+              </Button>
+            )}
+            <Button onClick={() => setAdding("self")} disabled={selfOptions.length === 0}>
+              <Plus className="h-4 w-4" />
+              {t("expenses.add")}
+            </Button>
+          </div>
         }
       />
 
@@ -120,13 +129,18 @@ export function MyExpensesView() {
       </div>
 
       {adding && (
-        <Dialog open onClose={() => setAdding(false)} title={<p className="font-semibold">{t("expenses.add")}</p>}>
+        <Dialog
+          open
+          onClose={() => setAdding(null)}
+          title={<p className="font-semibold">{adding === "crew" ? t("expenses.addForCrew") : t("expenses.add")}</p>}
+        >
           <ExpenseEntryForm
             crewOptions={crewOptions}
-            defaultCrewId={user.crewMemberId && crewOptions.some((c) => c.id === user.crewMemberId) ? user.crewMemberId : (crewOptions[0]?.id ?? "")}
+            pickCrew={adding === "crew"}
+            defaultCrewId={crewOptions[0]?.id ?? ""}
             assignmentFor={(id) => (plannedAssignment(id, data.assignments) ?? onboardAssignment(id, data.assignments))?.id}
-            onCancel={() => setAdding(false)}
-            onDone={() => setAdding(false)}
+            onCancel={() => setAdding(null)}
+            onDone={() => setAdding(null)}
           />
         </Dialog>
       )}

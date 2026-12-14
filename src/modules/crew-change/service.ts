@@ -71,8 +71,7 @@ export async function planSignOff(input: PlanSignOffInput) {
   }
 
   // 3) Ayrılan personele bildirim
-  const leavingUser = users.find((u) => u.crewMemberId === assignment.crewId && u.role === "crew") ??
-    users.find((u) => u.crewMemberId === assignment.crewId);
+  const leavingUser = users.find((u) => u.crewMemberId === assignment.crewId && u.role === "crew") ?? users.find((u) => u.crewMemberId === assignment.crewId);
   if (leavingUser) {
     await repos.notifications.create({
       userId: leavingUser.id,
@@ -107,8 +106,7 @@ export async function planSignOff(input: PlanSignOffInput) {
       contractId: null,
       relievesAssignmentId: assignment.id,
     });
-    const reliefUser = users.find((u) => u.crewMemberId === relief.id && u.role === "crew") ??
-      users.find((u) => u.crewMemberId === relief.id);
+    const reliefUser = users.find((u) => u.crewMemberId === relief.id && u.role === "crew") ?? users.find((u) => u.crewMemberId === relief.id);
     if (reliefUser) {
       await repos.notifications.create({
         userId: reliefUser.id,

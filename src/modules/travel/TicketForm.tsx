@@ -31,7 +31,12 @@ export function TicketForm({
   const options = useMemo(
     () =>
       assignments
-        .filter((a) => a.status === "planned" || a.status === "onboard")
+        // Sadece katılışı planlanan (planlı görev) ve ayrılışı planlanan (ayrılış planlanmış ya da yerine personel atanmış) personel
+        .filter(
+          (a) =>
+            a.status === "planned" ||
+            (a.status === "onboard" && (!!a.signOffReason || assignments.some((p) => p.status === "planned" && p.relievesAssignmentId === a.id))),
+        )
         .map((a) => ({ a, c: crew.find((c) => c.id === a.crewId) }))
         .filter((x) => x.c)
         .sort((x, y) => Number(y.a.status === "planned") - Number(x.a.status === "planned")),
@@ -46,8 +51,10 @@ export function TicketForm({
     flightNo: "TK",
     fromAirport: "IST",
     toAirport: "",
-    dep: "",
-    arr: "",
+    depDate: "",
+    depTime: "",
+    arrDate: "",
+    arrTime: "",
     price: 0,
     currency: "EUR" as NonNullable<FlightTicket["currency"]>,
   });
@@ -82,8 +89,10 @@ export function TicketForm({
         flightNo: r.flightNo ?? prev.flightNo,
         fromAirport: r.fromAirport ?? prev.fromAirport,
         toAirport: r.toAirport ?? prev.toAirport,
-        dep: r.departure ?? prev.dep,
-        arr: r.arrival ?? prev.arr,
+        depDate: r.departure?.slice(0, 10) ?? prev.depDate,
+        depTime: r.departure?.slice(11, 16) ?? prev.depTime,
+        arrDate: r.arrival?.slice(0, 10) ?? prev.arrDate,
+        arrTime: r.arrival?.slice(11, 16) ?? prev.arrTime,
         price: r.price ?? prev.price,
         currency: r.currency ?? prev.currency,
       }));
@@ -93,9 +102,11 @@ export function TicketForm({
     }
   }
 
+  const arrivalError = !!(f.depDate && f.depTime && f.arrDate && f.arrTime) && `${f.arrDate}T${f.arrTime}` < `${f.depDate}T${f.depTime}`;
+
   async function submit(e: FormEvent) {
     e.preventDefault();
-    if (!a) return;
+    if (!a || arrivalError) return;
     setBusy(true);
     await addTicket({
       crewId: a.crewId,
@@ -106,8 +117,8 @@ export function TicketForm({
       flightNo: f.flightNo.toUpperCase(),
       fromAirport: f.fromAirport.toUpperCase(),
       toAirport: f.toAirport.toUpperCase(),
-      departureAt: new Date(f.dep).toISOString(),
-      arrivalAt: new Date(f.arr).toISOString(),
+      departureAt: new Date(`${f.depDate}T${f.depTime}`).toISOString(),
+      arrivalAt: new Date(`${f.arrDate}T${f.arrTime}`).toISOString(),
       price: f.price || undefined,
       currency: f.currency,
       file,
@@ -150,6 +161,7 @@ export function TicketForm({
             </p>
           )}
         </div>
+        {options.length === 0 && <p className="text-sm text-amber-700 sm:col-span-2 dark:text-amber-300">{t("travel.noTicketCandidates")}</p>}
         <Field label={t("contracts.crew")} className="sm:col-span-2">
           <Select
             value={assignmentId}
@@ -205,14 +217,20 @@ export function TicketForm({
           />
         </Field>
         <Field label={t("travel.departure")}>
-          <Input type="datetime-local" value={f.dep} onChange={(e) => setF({ ...f, dep: e.target.value })} required />
+          <div className="grid grid-cols-[1fr,110px] gap-2">
+            <Input type="date" aria-label={t("travel.departure")} value={f.depDate} onChange={(e) => setF({ ...f, depDate: e.target.value })} required />
+            <Input type="time" aria-label={t("travel.departureTime")} value={f.depTime} onChange={(e) => setF({ ...f, depTime: e.target.value })} required />
+          </div>
         </Field>
-        <Field label={t("travel.arrival")}>
-          <Input type="datetime-local" min={f.dep} value={f.arr} onChange={(e) => setF({ ...f, arr: e.target.value })} required />
+        <Field label={t("travel.arrival")} error={arrivalError ? t("travel.arrivalBeforeDeparture") : undefined}>
+          <div className="grid grid-cols-[1fr,110px] gap-2">
+            <Input type="date" aria-label={t("travel.arrival")} value={f.arrDate} onChange={(e) => setF({ ...f, arrDate: e.target.value })} required />
+            <Input type="time" aria-label={t("travel.arrivalTime")} value={f.arrTime} onChange={(e) => setF({ ...f, arrTime: e.target.value })} required />
+          </div>
         </Field>
         <div className="grid grid-cols-[1fr,90px] gap-2">
           <Field label={t("travel.price")}>
-            <Input type="number" min={0} value={f.price} onChange={(e) => setF({ ...f, price: Number(e.target.value) })} />
+            <Input type="number" min={0} step="any" value={f.price} onChange={(e) => setF({ ...f, price: Number(e.target.value) })} />
           </Field>
           <Field label={t("profile.currency")}>
             <Select value={f.currency} onChange={(e) => setF({ ...f, currency: e.target.value as typeof f.currency })}>

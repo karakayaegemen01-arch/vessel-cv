@@ -35,17 +35,13 @@ export function ProfileCard({ member, rank, contract, assignment }: Props) {
             // eslint-disable-next-line @next/next/no-img-element
             <img src={member.photoUrl} alt={`${member.firstName} ${member.lastName}`} className="h-20 w-20 shrink-0 rounded-full border object-cover" />
           ) : (
-            <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-full bg-primary/10 text-2xl font-semibold text-primary">
-              {initials}
-            </div>
+            <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-full bg-primary/10 text-2xl font-semibold text-primary">{initials}</div>
           )}
           <div className="min-w-0">
             <p className="text-lg font-semibold leading-tight">
               {member.firstName} {member.lastName}
             </p>
-            <p className="text-sm text-muted-foreground">
-              {rank ? `${rank.code} · ${rank.name[locale]}` : "—"}
-            </p>
+            <p className="text-sm text-muted-foreground">{rank ? `${rank.code} · ${rank.name[locale]}` : "—"}</p>
             <p className="text-xs text-muted-foreground">{member.crewNo}</p>
           </div>
         </div>
@@ -81,9 +77,7 @@ export function ProfileCard({ member, rank, contract, assignment }: Props) {
                 <Wallet className="h-3.5 w-3.5" />
                 {t("portal.earned", { month: monthName })}
               </p>
-              <p className="mt-1 text-lg font-semibold text-emerald-700 dark:text-emerald-300">
-                {formatMoney(earned, contract.currency, locale)}
-              </p>
+              <p className="mt-1 text-lg font-semibold text-emerald-700 dark:text-emerald-300">{formatMoney(earned, contract.currency, locale)}</p>
               <p className="text-xs text-muted-foreground">
                 {t("portal.earnedHint", {
                   days,
