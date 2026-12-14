@@ -1,0 +1,113 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+import { useEffect, useState, type ReactNode } from "react";
+import { Menu, X } from "lucide-react";
+import { Loading } from "@/components/shared/Loading";
+import { Button } from "@/components/ui/button";
+import { useSession } from "@/core/auth/session";
+import { useI18n } from "@/core/i18n/I18nProvider";
+import { can, isOfficeRole } from "@/core/rbac/permissions";
+import { cn } from "@/lib/utils";
+import { NAV_GROUP_LABELS, OFFICE_NAV, type NavItem } from "./nav-config";
+import { TopBar } from "./TopBar";
+
+const GROUPS: NavItem["group"][] = ["operations", "finance", "communication", "system"];
+
+function SideNav({ onNavigate }: { onNavigate?: () => void }) {
+  const { role } = useSession();
+  const { t } = useI18n();
+  const pathname = usePathname();
+  const items = OFFICE_NAV.filter((item) => can(role, item.permission));
+
+  return (
+    <nav className="flex flex-col gap-5 p-3">
+      {GROUPS.map((group) => {
+        const groupItems = items.filter((i) => i.group === group);
+        if (groupItems.length === 0) return null;
+        return (
+          <div key={group}>
+            <p className="mb-1 px-3 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+              {t(NAV_GROUP_LABELS[group])}
+            </p>
+            <ul className="flex flex-col gap-0.5">
+              {groupItems.map((item) => {
+                const href = `/office/${item.key}`;
+                const active = pathname === href || pathname.startsWith(href + "/");
+                const Icon = item.icon;
+                return (
+                  <li key={item.key}>
+                    <Link
+                      href={href}
+                      onClick={onNavigate}
+                      className={cn(
+                        "flex items-center gap-2.5 rounded-md px-3 py-2 text-sm transition-colors",
+                        active ? "bg-accent font-medium text-accent-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground",
+                      )}
+                    >
+                      <Icon className="h-4 w-4 shrink-0" />
+                      <span className="truncate">{t(`nav.${item.key}`)}</span>
+                      {item.phase > 1 && (
+                        <span className="ml-auto text-[10px] font-medium text-muted-foreground/70">F{item.phase}</span>
+                      )}
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        );
+      })}
+    </nav>
+  );
+}
+
+export function OfficeShell({ children }: { children: ReactNode }) {
+  const { ready, role } = useSession();
+  const { t } = useI18n();
+  const router = useRouter();
+  const pathname = usePathname();
+  const [mobileOpen, setMobileOpen] = useState(false);
+
+  // Mürettebat rolü ofis paneline giremez
+  useEffect(() => {
+    if (ready && !isOfficeRole(role)) router.replace("/portal/home");
+  }, [ready, role, router]);
+
+  useEffect(() => setMobileOpen(false), [pathname]);
+
+  return (
+    <div className="min-h-screen">
+      <TopBar />
+      <div className="flex">
+        <aside className="sticky top-14 hidden h-[calc(100vh-3.5rem)] w-64 shrink-0 overflow-y-auto border-r bg-card md:block">
+          {ready && <SideNav />}
+        </aside>
+
+        {mobileOpen && (
+          <div className="fixed inset-0 z-40 md:hidden">
+            <div className="absolute inset-0 bg-black/40" onClick={() => setMobileOpen(false)} />
+            <aside className="absolute left-0 top-0 h-full w-72 overflow-y-auto bg-card shadow-xl">
+              <div className="flex h-14 items-center justify-between border-b px-4">
+                <span className="text-sm font-semibold">{t("common.menu")}</span>
+                <Button variant="ghost" size="icon" onClick={() => setMobileOpen(false)} aria-label="Close">
+                  <X className="h-4 w-4" />
+                </Button>
+              </div>
+              <SideNav onNavigate={() => setMobileOpen(false)} />
+            </aside>
+          </div>
+        )}
+
+        <main className="min-w-0 flex-1 p-4 md:p-6 lg:p-8">
+          <Button variant="outline" size="sm" className="mb-4 md:hidden" onClick={() => setMobileOpen(true)}>
+            <Menu className="h-4 w-4" />
+            {t("common.menu")}
+          </Button>
+          {ready && isOfficeRole(role) ? children : <Loading />}
+        </main>
+      </div>
+    </div>
+  );
+}

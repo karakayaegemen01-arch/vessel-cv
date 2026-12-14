@@ -1,0 +1,331 @@
+// Gerçekçi denizcilik demo verisi. Tarihler bugüne göre hesaplanır,
+// böylece 90/60/30 gün radarı her zaman anlamlı sonuç verir.
+import type {
+  Announcement,
+  Assignment,
+  Contact,
+  Contract,
+  CrewDocument,
+  CrewMember,
+  DocumentTypeCode,
+  FlightTicket,
+  Rank,
+  SafeManningRequirement,
+  User,
+  Vessel,
+} from "@/domain/types";
+
+export interface SeedData {
+  users: User[];
+  ranks: Rank[];
+  vessels: Vessel[];
+  safeManning: SafeManningRequirement[];
+  crew: CrewMember[];
+  assignments: Assignment[];
+  contracts: Contract[];
+  documents: CrewDocument[];
+  tickets: FlightTicket[];
+  contacts: Contact[];
+  announcements: Announcement[];
+}
+
+function day(offset: number) {
+  const d = new Date();
+  d.setHours(12, 0, 0, 0);
+  d.setDate(d.getDate() + offset);
+  return d.toISOString().slice(0, 10);
+}
+
+function dateTime(offset: number, time: string) {
+  return `${day(offset)}T${time}:00`;
+}
+
+const ranks: Rank[] = [
+  { id: "r-mstr", code: "MSTR", name: { tr: "Kaptan", en: "Master" }, department: "deck", sortOrder: 1 },
+  { id: "r-co", code: "C/O", name: { tr: "Birinci Zabit", en: "Chief Officer" }, department: "deck", sortOrder: 2 },
+  { id: "r-2o", code: "2/O", name: { tr: "İkinci Zabit", en: "Second Officer" }, department: "deck", sortOrder: 3 },
+  { id: "r-3o", code: "3/O", name: { tr: "Üçüncü Zabit", en: "Third Officer" }, department: "deck", sortOrder: 4 },
+  { id: "r-ce", code: "C/E", name: { tr: "Başmühendis", en: "Chief Engineer" }, department: "engine", sortOrder: 5 },
+  { id: "r-2e", code: "2/E", name: { tr: "İkinci Mühendis", en: "Second Engineer" }, department: "engine", sortOrder: 6 },
+  { id: "r-bsn", code: "BSN", name: { tr: "Lostromo", en: "Bosun" }, department: "deck", sortOrder: 7 },
+  { id: "r-ab", code: "AB", name: { tr: "Usta Gemici", en: "Able Seaman" }, department: "deck", sortOrder: 8 },
+  { id: "r-olr", code: "OLR", name: { tr: "Yağcı", en: "Oiler" }, department: "engine", sortOrder: 9 },
+  { id: "r-cook", code: "COOK", name: { tr: "Aşçı", en: "Cook" }, department: "catering", sortOrder: 10 },
+];
+
+const vessels: Vessel[] = [
+  {
+    id: "v-anadolu",
+    name: "MV Anadolu Star",
+    imoNo: "9634512",
+    flag: "Malta",
+    type: "bulk_carrier",
+    dwt: 63500,
+    builtYear: 2015,
+    superintendentId: "ct-supt-1",
+  },
+  {
+    id: "v-ege",
+    name: "MT Ege Pioneer",
+    imoNo: "9721480",
+    flag: "Marshall Islands",
+    type: "chemical_tanker",
+    dwt: 19990,
+    builtYear: 2017,
+    superintendentId: "ct-supt-2",
+  },
+];
+
+const safeManning: SafeManningRequirement[] = [
+  ...[
+    ["r-mstr", 1], ["r-co", 1], ["r-2o", 1], ["r-3o", 1], ["r-ce", 1],
+    ["r-2e", 1], ["r-ab", 2], ["r-olr", 1], ["r-cook", 1],
+  ].map(([rankId, n]) => ({ vesselId: "v-anadolu", rankId: rankId as string, requiredCount: n as number })),
+  ...[
+    ["r-mstr", 1], ["r-co", 1], ["r-2o", 1], ["r-ce", 1],
+    ["r-2e", 1], ["r-ab", 2], ["r-cook", 1],
+  ].map(([rankId, n]) => ({ vesselId: "v-ege", rankId: rankId as string, requiredCount: n as number })),
+];
+
+type CrewSeed = {
+  id: string;
+  first: string;
+  last: string;
+  rank: string;
+  status: CrewMember["status"];
+  vessel?: string;
+  signOn?: number; // gemiye katılış (gün, bugüne göre)
+  months?: number; // kontrat süresi
+  city: string;
+  docExpiry: [number, number, number, number]; // pasaport, cüzdan, STCW, sağlık
+};
+
+const crewSeed: CrewSeed[] = [
+  { id: "c01", first: "Ahmet", last: "Yılmaz", rank: "r-mstr", status: "onboard", vessel: "v-anadolu", signOn: -95, months: 4, city: "İstanbul", docExpiry: [1400, 1100, 800, 150] },
+  { id: "c02", first: "Serkan", last: "Aydın", rank: "r-co", status: "onboard", vessel: "v-anadolu", signOn: -60, months: 6, city: "İzmir", docExpiry: [900, 52, 600, 210] },
+  { id: "c03", first: "Emre", last: "Kaya", rank: "r-2o", status: "onboard", vessel: "v-anadolu", signOn: -140, months: 6, city: "Trabzon", docExpiry: [2100, 700, 24, 85] },
+  { id: "c04", first: "Hakan", last: "Çelik", rank: "r-ce", status: "onboard", vessel: "v-anadolu", signOn: -30, months: 4, city: "Mersin", docExpiry: [1200, 980, 1500, 300] },
+  { id: "c05", first: "Burak", last: "Şahin", rank: "r-2e", status: "onboard", vessel: "v-anadolu", signOn: -75, months: 6, city: "Samsun", docExpiry: [-6, 400, 700, 160] },
+  { id: "c06", first: "Mehmet", last: "Öztürk", rank: "r-ab", status: "onboard", vessel: "v-anadolu", signOn: -120, months: 6, city: "Rize", docExpiry: [1600, 1300, 900, 40] },
+  { id: "c07", first: "Ali", last: "Koç", rank: "r-olr", status: "onboard", vessel: "v-anadolu", signOn: -20, months: 8, city: "Antalya", docExpiry: [1700, 1500, 1100, 330] },
+  { id: "c08", first: "Murat", last: "Demir", rank: "r-mstr", status: "onboard", vessel: "v-ege", signOn: -110, months: 4, city: "İstanbul", docExpiry: [1000, 640, 75, 200] },
+  { id: "c09", first: "Cem", last: "Arslan", rank: "r-co", status: "onboard", vessel: "v-ege", signOn: -45, months: 4, city: "Kocaeli", docExpiry: [1300, 900, 1000, 18] },
+  { id: "c10", first: "Okan", last: "Polat", rank: "r-ce", status: "onboard", vessel: "v-ege", signOn: -100, months: 4, city: "Bursa", docExpiry: [500, 58, 640, 230] },
+  { id: "c11", first: "Yusuf", last: "Doğan", rank: "r-ab", status: "onboard", vessel: "v-ege", signOn: -10, months: 8, city: "Ordu", docExpiry: [1900, 1200, 1300, 340] },
+  { id: "c12", first: "Hasan", last: "Kurt", rank: "r-cook", status: "onboard", vessel: "v-ege", signOn: -150, months: 6, city: "Giresun", docExpiry: [800, 700, 500, 70] },
+  { id: "c13", first: "Kerem", last: "Yıldız", rank: "r-2e", status: "on_leave", city: "İzmir", docExpiry: [1100, 870, 950, 260] },
+  { id: "c14", first: "Deniz", last: "Aksoy", rank: "r-3o", status: "available", city: "Çanakkale", docExpiry: [2400, 1800, 1700, 120] },
+];
+
+const crew: CrewMember[] = crewSeed.map((c, i) => ({
+  id: c.id,
+  crewNo: `VCV-${String(1041 + i * 7)}`,
+  firstName: c.first,
+  lastName: c.last,
+  birthDate: `${1972 + ((i * 3) % 27)}-${String((i % 12) + 1).padStart(2, "0")}-${String(((i * 5) % 27) + 1).padStart(2, "0")}`,
+  nationality: "TR",
+  rankId: c.rank,
+  status: c.status,
+  phone: `+90 53${i % 10} ${String(410 + i * 13).padStart(3, "0")} ${String(20 + i * 3).padStart(2, "0")} ${String(10 + i * 4).padStart(2, "0")}`,
+  city: c.city,
+}));
+
+const wageByRank: Record<string, number> = {
+  "r-mstr": 11500, "r-co": 8200, "r-2o": 4600, "r-3o": 3700, "r-ce": 11000,
+  "r-2e": 8000, "r-bsn": 2600, "r-ab": 1950, "r-olr": 1900, "r-cook": 2300,
+};
+
+const ports: Record<string, { on: string; off: string }> = {
+  "v-anadolu": { on: "Santos, BR", off: "Santos, BR" },
+  "v-ege": { on: "Rotterdam, NL", off: "Rotterdam, NL" },
+};
+
+const contracts: Contract[] = [];
+const assignments: Assignment[] = [];
+
+crewSeed.forEach((c) => {
+  if (!c.vessel || c.signOn === undefined || !c.months) return;
+  const start = day(c.signOn);
+  const end = day(c.signOn + Math.round(c.months * 30.4));
+  const contractId = `k-${c.id}`;
+  contracts.push({
+    id: contractId,
+    crewId: c.id,
+    vesselId: c.vessel,
+    rankId: c.rank,
+    startDate: start,
+    endDate: end,
+    durationMonths: c.months,
+    basicWage: wageByRank[c.rank],
+    currency: "USD",
+    status: "active",
+  });
+  assignments.push({
+    id: `a-${c.id}`,
+    crewId: c.id,
+    vesselId: c.vessel,
+    rankId: c.rank,
+    status: "onboard",
+    signOnDate: start,
+    signOnPort: ports[c.vessel].on,
+    plannedSignOffDate: end,
+    signOffPort: ports[c.vessel].off,
+    contractId,
+  });
+});
+
+// İzindeki 2/E Kerem Yıldız: MT Ege Pioneer'a planlanmış katılım (eksik 2/E'yi kapatacak)
+contracts.push({
+  id: "k-c13",
+  crewId: "c13",
+  vesselId: "v-ege",
+  rankId: "r-2e",
+  startDate: day(12),
+  endDate: day(12 + 152),
+  durationMonths: 5,
+  basicWage: wageByRank["r-2e"],
+  currency: "USD",
+  status: "draft",
+});
+assignments.push({
+  id: "a-c13",
+  crewId: "c13",
+  vesselId: "v-ege",
+  rankId: "r-2e",
+  status: "planned",
+  signOnDate: day(12),
+  signOnPort: "Rotterdam, NL",
+  plannedSignOffDate: day(12 + 152),
+  signOffPort: null,
+  contractId: "k-c13",
+});
+
+const docTemplates: { type: DocumentTypeCode; title: string; authority: string; validYears: number }[] = [
+  { type: "passport", title: "Pasaport / Passport", authority: "T.C. İçişleri Bakanlığı", validYears: 10 },
+  { type: "seamans_book", title: "Gemiadamı Cüzdanı / Seaman's Book", authority: "T.C. Ulaştırma ve Altyapı Bakanlığı", validYears: 10 },
+  { type: "stcw", title: "STCW A-VI/1 Basic Safety Training", authority: "T.C. Ulaştırma ve Altyapı Bakanlığı", validYears: 5 },
+  { type: "medical", title: "Gemiadamı Sağlık Raporu / Medical Certificate", authority: "Liman Başkanlığı Yetkili Hastane", validYears: 2 },
+];
+
+const documents: CrewDocument[] = crewSeed.flatMap((c, i) =>
+  docTemplates.map((t, j) => {
+    const expiry = c.docExpiry[j];
+    return {
+      id: `d-${c.id}-${t.type}`,
+      crewId: c.id,
+      type: t.type,
+      title: t.title,
+      documentNo: `${["U", "SB", "ST", "MR"][j]}${String(480211 + i * 1931 + j * 77)}`,
+      issuedAt: day(expiry - t.validYears * 365),
+      expiresAt: day(expiry),
+      issuingAuthority: t.authority,
+      status: expiry < 0 ? "expired" : "approved",
+    } satisfies CrewDocument;
+  }),
+);
+
+// İkametgah belgesi onay bekliyor (Faz 3'te onay merkezinde görünecek)
+documents.push({
+  id: "d-c03-residence",
+  crewId: "c03",
+  type: "residence",
+  title: "Yerleşim Yeri Belgesi (e-Devlet)",
+  documentNo: "EDV-2026-88412",
+  issuedAt: day(-3),
+  expiresAt: null,
+  issuingAuthority: "e-Devlet / Nüfus ve Vatandaşlık İşleri",
+  status: "pending_review",
+});
+
+const tickets: FlightTicket[] = [
+  {
+    id: "t-c13-join",
+    crewId: "c13",
+    assignmentId: "a-c13",
+    direction: "joining",
+    pnr: "QX7K2M",
+    airline: "Turkish Airlines",
+    flightNo: "TK1951",
+    fromAirport: "IST",
+    toAirport: "AMS",
+    departureAt: dateTime(11, "07:45"),
+    arrivalAt: dateTime(11, "10:20"),
+  },
+  {
+    id: "t-c03-leave",
+    crewId: "c03",
+    assignmentId: "a-c03",
+    direction: "leaving",
+    pnr: "LM4R8Z",
+    airline: "Turkish Airlines",
+    flightNo: "TK16",
+    fromAirport: "GRU",
+    toAirport: "IST",
+    departureAt: dateTime(43, "23:55"),
+    arrivalAt: dateTime(44, "18:05"),
+  },
+];
+
+const contacts: Contact[] = [
+  { id: "ct-supt-1", type: "superintendent", name: "Kpt. Levent Aras", company: "Vessel CV Ship Management", phone: "+90 216 555 41 20", email: "l.aras@vesselcv.demo" },
+  { id: "ct-supt-2", type: "superintendent", name: "Bşm. Tolga Ünal", company: "Vessel CV Ship Management", phone: "+90 216 555 41 32", email: "t.unal@vesselcv.demo" },
+  { id: "ct-agent-santos", type: "agent", name: "Rafael Costa", company: "Atlantic Port Agency", phone: "+55 13 3219 4400", email: "ops@atlanticport.demo", port: "Santos, BR" },
+  { id: "ct-agent-rtm", type: "agent", name: "Jeroen de Vries", company: "Delta Maritime Agency", phone: "+31 10 412 8800", email: "crew@deltamaritime.demo", port: "Rotterdam, NL" },
+];
+
+const announcements: Announcement[] = [
+  {
+    id: "an-1",
+    title: { tr: "Yeni Crew Portal yayında", en: "The new Crew Portal is live" },
+    body: {
+      tr: "Belgelerinizi, kontratınızı ve uçak biletlerinizi artık tek ekrandan takip edebilirsiniz. Gemide internet olmadığında da son senkronize veriler görüntülenecek.",
+      en: "You can now follow your documents, contract and flight tickets on one screen. Your last synced data stays available when there is no internet on board.",
+    },
+    publishedAt: dateTime(-1, "09:30"),
+    pinned: true,
+  },
+  {
+    id: "an-2",
+    title: { tr: "Sağlık raporu yenileme hatırlatması", en: "Medical certificate renewal reminder" },
+    body: {
+      tr: "Sağlık raporunun bitişine 90 günden az kalan personelin, izin döneminde yetkili hastaneden randevu alması gerekmektedir.",
+      en: "Crew whose medical certificate expires within 90 days must book an appointment with an approved hospital during their leave.",
+    },
+    publishedAt: dateTime(-6, "14:00"),
+    pinned: false,
+  },
+  {
+    id: "an-3",
+    title: { tr: "Revize SMS prosedürü: Kapalı Alana Giriş", en: "Revised SMS procedure: Enclosed Space Entry" },
+    body: {
+      tr: "SMS-OP-07 Kapalı Alana Giriş prosedürü revize edildi. Gemide tüm personelin okuyup onaylaması gerekmektedir.",
+      en: "SMS-OP-07 Enclosed Space Entry procedure has been revised. All crew on board must read and acknowledge it.",
+    },
+    publishedAt: dateTime(-12, "10:15"),
+    pinned: false,
+  },
+];
+
+const users: User[] = [
+  { id: "u-admin", role: "admin", fullName: "Selin Akın", phone: "+90 532 100 00 01", email: "admin@vesselcv.demo" },
+  { id: "u-crewing", role: "crewing", fullName: "Barış Ercan", phone: "+90 532 100 00 02", email: "crewing@vesselcv.demo" },
+  { id: "u-master", role: "master", fullName: "Kpt. Ahmet Yılmaz", phone: crew[0].phone, crewMemberId: "c01", vesselId: "v-anadolu" },
+  { id: "u-crew", role: "crew", fullName: "Emre Kaya", phone: crew[2].phone, crewMemberId: "c03" },
+];
+
+export function buildSeed(): SeedData {
+  // Her çağrıda taze kopya: bellekteki değişiklikler seed'i bozmasın
+  return structuredClone({
+    users,
+    ranks,
+    vessels,
+    safeManning,
+    crew,
+    assignments,
+    contracts,
+    documents,
+    tickets,
+    contacts,
+    announcements,
+  });
+}

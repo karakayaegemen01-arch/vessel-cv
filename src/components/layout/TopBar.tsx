@@ -1,0 +1,46 @@
+"use client";
+
+import Link from "next/link";
+import { RotateCcw } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { useSession } from "@/core/auth/session";
+import { useI18n } from "@/core/i18n/I18nProvider";
+import { homePathFor } from "@/core/rbac/permissions";
+import { getRepositories } from "@/data/provider";
+import { DemoRoleSwitcher } from "./DemoRoleSwitcher";
+import { LanguageToggle } from "./LanguageToggle";
+import { BRAND_ICON as Anchor } from "./nav-config";
+import { ThemeToggle } from "./ThemeToggle";
+
+export function TopBar() {
+  const { t } = useI18n();
+  const { role } = useSession();
+
+  async function resetDemo() {
+    await getRepositories().resetDemoData();
+    window.location.reload();
+  }
+
+  return (
+    <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-3 border-b bg-card/95 px-3 backdrop-blur md:px-5">
+      <Link href={homePathFor(role)} className="flex items-center gap-2">
+        <span className="flex h-8 w-8 items-center justify-center rounded-md bg-primary text-primary-foreground">
+          <Anchor className="h-4 w-4" />
+        </span>
+        <span className="hidden leading-tight sm:block">
+          <span className="block text-sm font-semibold">{t("app.name")}</span>
+          <span className="block text-[11px] text-muted-foreground">{t("app.tagline")}</span>
+        </span>
+      </Link>
+
+      <div className="flex items-center gap-2">
+        <DemoRoleSwitcher />
+        <LanguageToggle />
+        <ThemeToggle />
+        <Button variant="ghost" size="icon" onClick={resetDemo} title={t("common.resetDemo")} aria-label={t("common.resetDemo")}>
+          <RotateCcw className="h-4 w-4" />
+        </Button>
+      </div>
+    </header>
+  );
+}

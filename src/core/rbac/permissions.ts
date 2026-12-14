@@ -1,0 +1,57 @@
+// Rol bazlı yetki matrisi (RBAC). Faz 6'da Supabase RLS politikalarına birebir çevrilecek.
+import type { Role } from "@/domain/types";
+
+export type Permission =
+  | "dashboard.view"
+  | "crew.view"
+  | "fleet.view"
+  | "contracts.manage"
+  | "travel.manage"
+  | "ism.manage"
+  | "documents.approve"
+  | "payroll.manage"
+  | "appraisals.write"
+  | "qms.manage"
+  | "announcements.manage"
+  | "requests.manage"
+  | "inbox.use"
+  | "complaints.read"
+  | "reports.export"
+  | "users.manage"
+  | "portal.use";
+
+const MATRIX: Record<Role, Permission[] | "*"> = {
+  admin: "*",
+  crewing: [
+    "dashboard.view",
+    "crew.view",
+    "fleet.view",
+    "contracts.manage",
+    "travel.manage",
+    "ism.manage",
+    "documents.approve",
+    "qms.manage",
+    "announcements.manage",
+    "requests.manage",
+    "inbox.use",
+    "reports.export",
+  ],
+  // Master yalnızca kendi gemisinin verisini görür (kapsam servis katmanında uygulanır)
+  master: ["dashboard.view", "crew.view", "ism.manage", "appraisals.write"],
+  crew: ["portal.use"],
+};
+
+export function can(role: Role, permission: Permission): boolean {
+  const granted = MATRIX[role];
+  if (granted === "*") return permission !== "portal.use";
+  return granted.includes(permission);
+}
+
+/** Ofis panelini kullanabilen roller */
+export function isOfficeRole(role: Role) {
+  return role !== "crew";
+}
+
+export function homePathFor(role: Role) {
+  return isOfficeRole(role) ? "/office/dashboard" : "/portal/home";
+}
