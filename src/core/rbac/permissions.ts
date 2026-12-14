@@ -6,6 +6,8 @@ export type Permission =
   | "crew.view"
   | "crew.sensitive" // maaş, telefon, yakını bilgileri
   | "crewchange.plan" // ayrılış planlama, rölyef atama
+  | "crewchange.request" // kaptanın ayrılış/değişim talebi
+  | "crew.contact" // personel ve yakını telefonları
   | "fleet.view"
   | "contracts.manage"
   | "travel.manage"
@@ -28,6 +30,7 @@ const MATRIX: Record<Role, Permission[] | "*"> = {
     "dashboard.view",
     "crew.view",
     "crew.sensitive",
+    "crew.contact",
     "crewchange.plan",
     "fleet.view",
     "contracts.manage",
@@ -41,13 +44,13 @@ const MATRIX: Record<Role, Permission[] | "*"> = {
     "reports.export",
   ],
   // Master yalnızca kendi gemisinin verisini görür (kapsam servis katmanında uygulanır)
-  master: ["dashboard.view", "crew.view", "ism.manage", "appraisals.write"],
+  master: ["dashboard.view", "crew.view", "fleet.view", "crew.contact", "crewchange.request", "ism.manage", "appraisals.write"],
   crew: ["portal.use"],
 };
 
 export function can(role: Role, permission: Permission): boolean {
   const granted = MATRIX[role];
-  if (granted === "*") return permission !== "portal.use";
+  if (granted === "*") return permission !== "portal.use" && permission !== "crewchange.request";
   return granted.includes(permission);
 }
 

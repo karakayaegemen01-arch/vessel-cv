@@ -158,7 +158,10 @@ export interface Announcement {
   pinned: boolean;
 }
 
-export type RequestType = "sign_off" | "sign_on";
+/** sign_off/sign_on: mürettebatın kendi talebi · master_change: kaptanın bir personel için ayrılış/değişim talebi */
+export type RequestType = "sign_off" | "sign_on" | "master_change";
+
+export type MasterRequestReason = "contract_end" | "crew_request" | "incompetent" | "medical" | "disciplinary" | "other";
 export type RequestStatus = "open" | "approved" | "rejected";
 
 export interface CrewRequest {
@@ -171,6 +174,9 @@ export interface CrewRequest {
   status: RequestStatus;
   createdAt: string;
   responseNote?: string;
+  /** Talebi oluşturan kullanıcı (kaptan talebinde kaptan) */
+  requestedByUserId?: string;
+  masterReason?: MasterRequestReason;
 }
 
 export type NotificationType = "document" | "flight" | "request" | "announcement" | "contract";

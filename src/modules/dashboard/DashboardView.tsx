@@ -101,7 +101,7 @@ export function DashboardView() {
       </div>
 
       <div className="grid gap-4 xl:grid-cols-2">
-        {!scope && <CrewChangeProgram assignments={data.assignments} crew={data.crew} ranks={data.ranks} vessels={data.vessels} />}
+        <CrewChangeProgram assignments={data.assignments} crew={data.crew} ranks={data.ranks} vessels={vessels} />
 
         <Card>
           <CardHeader className="flex-col items-start gap-0.5">

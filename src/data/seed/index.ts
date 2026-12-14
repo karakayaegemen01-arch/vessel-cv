@@ -125,6 +125,9 @@ const crewSeed: CrewSeed[] = [
   { id: "c12", first: "Hasan", last: "Kurt", rank: "r-cook", status: "onboard", vessel: "v-ege", signOn: -150, months: 5, city: "Giresun", docExpiry: [800, 700, 500, 70], joinedDaysAgo: 1300, regular: true, kin: ["Nuray Kurt", "spouse"] },
   { id: "c13", first: "Kerem", last: "Yıldız", rank: "r-ce", status: "on_leave", city: "İzmir", docExpiry: [1100, 870, 950, 260], joinedDaysAgo: 1700, regular: true, kin: ["Burcu Yıldız", "spouse"] },
   { id: "c14", first: "Deniz", last: "Aksoy", rank: "r-3o", status: "available", city: "Çanakkale", docExpiry: [2400, 1800, 1700, 120], joinedDaysAgo: 900, regular: false, kin: ["Ceren Aksoy", "sibling"] },
+  { id: "c15", first: "Onur", last: "Bulut", rank: "r-2o", status: "on_leave", city: "Zonguldak", docExpiry: [1500, 1200, 700, 190], joinedDaysAgo: 1100, regular: true, kin: ["Seda Bulut", "spouse"] },
+  { id: "c16", first: "Tarık", last: "Erdem", rank: "r-ab", status: "on_leave", city: "Sinop", docExpiry: [1300, 1000, 900, 240], joinedDaysAgo: 2000, regular: true, kin: ["Ayten Erdem", "mother"] },
+  { id: "c17", first: "Sinan", last: "Güneş", rank: "r-cook", status: "available", city: "Hatay", docExpiry: [900, 800, 600, 150], joinedDaysAgo: 500, regular: false, kin: ["Derya Güneş", "spouse"] },
 ];
 
 const crew: CrewMember[] = crewSeed.map((c, i) => ({
@@ -229,7 +232,34 @@ const history: [string, string, string, number, number][] = [
   ["c13", "v-ege", "r-ce", -230, -48],
   ["c11", "v-ege", "r-ab", -300, -60],
   ["c08", "v-ege", "r-mstr", -330, -200],
+  ["c15", "v-anadolu", "r-2o", -400, -130],
+  ["c16", "v-ege", "r-ab", -260, -35],
+  ["c17", "v-ege", "r-cook", -320, -150],
 ];
+
+// AB Mehmet Öztürk sağlık sebebiyle erken ayrılıyor; yerine AB Tarık Erdem planlandı (Santos, 12 gün sonra)
+{
+  const mehmet = assignments.find((a) => a.id === "a-c06");
+  if (mehmet) {
+    mehmet.plannedSignOffDate = day(12);
+    mehmet.signOffReason = "medical";
+    mehmet.signOffNote = "Sağlık raporu yenilemesi";
+  }
+  assignments.push({
+    id: "a-c16",
+    crewId: "c16",
+    vesselId: "v-anadolu",
+    rankId: "r-ab",
+    status: "planned",
+    signOnDate: day(12),
+    signOnPort: "Santos, BR",
+    plannedSignOffDate: null,
+    signOffPort: null,
+    actualSignOffDate: null,
+    contractId: null,
+    relievesAssignmentId: "a-c06",
+  });
+}
 history.forEach(([crewId, vesselId, rankId, on, off], i) => {
   assignments.push({
     id: `a-h${i + 1}`,
@@ -368,7 +398,8 @@ const requests: CrewRequest[] = [
     type: "sign_off",
     requestedDate: day(20),
     note: "Sağlık raporum yenilenmeli, bir sonraki limanda izne çıkmak istiyorum.",
-    status: "open",
+    status: "approved",
+    responseNote: "Onaylandı, yerinize AB Tarık Erdem planlandı.",
     createdAt: dateTime(-5, "19:15"),
   },
   {

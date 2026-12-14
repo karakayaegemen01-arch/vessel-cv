@@ -2,7 +2,7 @@
 // UI bu servisi çağırır; servis yalnızca repository arayüzlerini kullanır (Faz 6'da değişmez).
 import { notifyDataChanged } from "@/core/events";
 import { getRepositories } from "@/data/provider";
-import type { LocalizedText, SignOffReason } from "@/domain/types";
+import type { LocalizedText, MasterRequestReason, SignOffReason } from "@/domain/types";
 
 export interface PlanSignOffInput {
   assignmentId: string;
@@ -66,7 +66,7 @@ export async function planSignOff(input: PlanSignOffInput) {
   });
 
   // 2) Varsa açık sign-off talebini onaylandı olarak kapat
-  for (const r of openRequests.filter((x) => x.crewId === assignment.crewId && x.type === "sign_off")) {
+  for (const r of openRequests.filter((x) => x.crewId === assignment.crewId && (x.type === "sign_off" || x.type === "master_change"))) {
     await repos.requests.update(r.id, { status: "approved", responseNote: reason.tr });
   }
 
@@ -140,5 +140,69 @@ export async function planSignOff(input: PlanSignOffInput) {
     });
   }
 
+  notifyDataChanged();
+}
+
+const MASTER_REASON_TEXT: Record<MasterRequestReason, LocalizedText> = {
+  contract_end: { tr: "Kontrat bitimi", en: "End of contract" },
+  crew_request: { tr: "Personelin isteği üzerine", en: "At the crew member's request" },
+  incompetent: { tr: "Yetersiz personel", en: "Insufficient performance" },
+  medical: { tr: "Sağlık sebebi", en: "Medical reasons" },
+  disciplinary: { tr: "Disiplin", en: "Disciplinary" },
+  other: { tr: "Diğer", en: "Other" },
+};
+
+export interface MasterChangeRequestInput {
+  assignmentId: string;
+  masterUserId: string;
+  requestedDate: string;
+  reason: MasterRequestReason;
+  note: string;
+}
+
+/** Kaptanın, gemisindeki bir personel için ofise ayrılış/değişim talebi göndermesi */
+export async function sendMasterChangeRequest(input: MasterChangeRequestInput) {
+  const repos = getRepositories();
+  const [assignments, users, vessels, crew, ranks] = await Promise.all([
+    repos.assignments.list(),
+    repos.users.list(),
+    repos.vessels.list(),
+    repos.crew.list(),
+    repos.reference.listRanks(),
+  ]);
+  const assignment = assignments.find((a) => a.id === input.assignmentId);
+  if (!assignment) throw new Error("Görev bulunamadı");
+  const person = crew.find((c) => c.id === assignment.crewId);
+  const vessel = vessels.find((v) => v.id === assignment.vesselId);
+  const rank = ranks.find((r) => r.id === assignment.rankId);
+  const reason = MASTER_REASON_TEXT[input.reason];
+  const who = `${person?.firstName ?? ""} ${person?.lastName ?? ""}`.trim();
+
+  await repos.requests.create({
+    crewId: assignment.crewId,
+    type: "master_change",
+    requestedDate: input.requestedDate,
+    note: input.note,
+    requestedByUserId: input.masterUserId,
+    masterReason: input.reason,
+  });
+
+  const noteTr = input.note ? ` Not: ${input.note}` : "";
+  const noteEn = input.note ? ` Note: ${input.note}` : "";
+  for (const u of users.filter((x) => x.role === "admin" || x.role === "crewing")) {
+    await repos.notifications.create({
+      userId: u.id,
+      type: "request",
+      title: {
+        tr: `Kaptan değişim talebi: ${rank?.code ?? ""} ${who}`,
+        en: `Master's change request: ${rank?.code ?? ""} ${who}`,
+      },
+      body: {
+        tr: `${vessel?.name ?? ""} · istenen ayrılış ${trDate(input.requestedDate, "tr")} · sebep: ${reason.tr}.${noteTr}`,
+        en: `${vessel?.name ?? ""} · requested sign-off ${trDate(input.requestedDate, "en")} · reason: ${reason.en}.${noteEn}`,
+      },
+      link: `/office/fleet/${assignment.vesselId}`,
+    });
+  }
   notifyDataChanged();
 }

@@ -47,7 +47,7 @@ function SideNav({ onNavigate }: { onNavigate?: () => void }) {
                       )}
                     >
                       <Icon className="h-4 w-4 shrink-0" />
-                      <span className="truncate">{t(`nav.${item.key}`)}</span>
+                      <span className="truncate">{t(role === "master" && item.key === "fleet" ? "nav.myCrewList" : `nav.${item.key}`)}</span>
                       {item.phase > 1 && (
                         <span className="ml-auto text-[10px] font-medium text-muted-foreground/70">F{item.phase}</span>
                       )}

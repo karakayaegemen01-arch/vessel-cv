@@ -1,6 +1,10 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useEffect } from "react";
+import { useSession } from "@/core/auth/session";
+import { masterOnboardVesselId } from "./masterAccess";
 import { BellRing, FileX, UserPlus, Users } from "lucide-react";
 import { Loading } from "@/components/shared/Loading";
 import { PageHeader } from "@/components/shared/PageHeader";
@@ -14,7 +18,19 @@ import { useFleetData } from "./useFleetData";
 export function FleetView() {
   const { t } = useI18n();
   const { data } = useFleetData();
+  const { user, role } = useSession();
+  const router = useRouter();
+  const masterVessel = data && role === "master" ? masterOnboardVesselId(user, data.assignments) : null;
+
+  // Kaptan doğrudan görevde olduğu geminin crew list'ine yönlendirilir
+  useEffect(() => {
+    if (masterVessel) router.replace(`/office/fleet/${masterVessel}`);
+  }, [masterVessel, router]);
+
   if (!data) return <Loading />;
+  if (role === "master") {
+    return masterVessel ? <Loading /> : <p className="rounded-lg border bg-card p-6 text-sm text-muted-foreground">{t("fleet.masterNotOnboard")}</p>;
+  }
 
   return (
     <>

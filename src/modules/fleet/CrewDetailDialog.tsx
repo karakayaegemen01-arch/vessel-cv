@@ -1,6 +1,6 @@
 "use client";
 
-import { BellRing, CheckCircle2, FileX, LogOut, Phone, UserPlus, Wallet } from "lucide-react";
+import { BellRing, CheckCircle2, FileX, LogOut, Phone, Send, UserPlus, Wallet } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { ExpiryChip } from "@/components/shared/ExpiryChip";
 import { Button } from "@/components/ui/button";
@@ -10,6 +10,7 @@ import { useI18n } from "@/core/i18n/I18nProvider";
 import { can } from "@/core/rbac/permissions";
 import { crewAlerts, daysOnboard } from "@/domain/rules/crew";
 import { formatDate, formatDateTime, formatMoney } from "@/lib/utils";
+import { MasterRequestForm } from "@/modules/crew-change/MasterRequestForm";
 import { SignOffForm } from "@/modules/crew-change/SignOffForm";
 import type { FleetData } from "./useFleetData";
 
@@ -28,7 +29,7 @@ function Section({ icon, title, tone, children }: { icon: ReactNode; title: stri
 export function CrewDetailDialog({ assignmentId, data, onClose }: { assignmentId: string | null; data: FleetData; onClose: () => void }) {
   const { t, locale } = useI18n();
   const { role } = useSession();
-  const [mode, setMode] = useState<"view" | "signoff">("view");
+  const [mode, setMode] = useState<"view" | "signoff" | "request">("view");
   const [done, setDone] = useState("");
 
   useEffect(() => {
@@ -47,8 +48,11 @@ export function CrewDetailDialog({ assignmentId, data, onClose }: { assignmentId
   const reliefRank = alerts.relief ? data.ranks.find((r) => r.id === alerts.relief?.rankId) : undefined;
   const docs = data.documents.filter((d) => d.crewId === assignment.crewId);
   const noAlerts = alerts.openRequests.length === 0 && alerts.expiredDocs.length === 0 && !alerts.relief;
-  const showSensitive = can(role, "crew.sensitive");
+  const showWage = can(role, "crew.sensitive");
+  const showContact = can(role, "crew.contact");
   const canPlan = can(role, "crewchange.plan");
+  const canRequest = can(role, "crewchange.request");
+  const hasOpenMasterRequest = alerts.openRequests.some((r) => r.type === "master_change");
 
   return (
     <Dialog
@@ -65,7 +69,22 @@ export function CrewDetailDialog({ assignmentId, data, onClose }: { assignmentId
         </div>
       }
     >
-      {mode === "signoff" ? (
+      {mode === "request" ? (
+        <>
+          <h3 className="mb-4 flex items-center gap-2 font-semibold">
+            <Send className="h-4 w-4" />
+            {t("masterRequest.title")}
+          </h3>
+          <MasterRequestForm
+            assignment={assignment}
+            onCancel={() => setMode("view")}
+            onDone={() => {
+              setDone(t("masterRequest.done"));
+              setMode("view");
+            }}
+          />
+        </>
+      ) : mode === "signoff" ? (
         <>
           <h3 className="mb-4 flex items-center gap-2 font-semibold">
             <LogOut className="h-4 w-4" />
@@ -123,8 +142,9 @@ export function CrewDetailDialog({ assignmentId, data, onClose }: { assignmentId
             </p>
           )}
 
-          {showSensitive && crew && (
+          {(showWage || showContact) && crew && (
             <div className="mb-4 grid gap-3 sm:grid-cols-3">
+              {showWage && (
               <div className="rounded-lg border p-3">
                 <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
                   <Wallet className="h-3.5 w-3.5" />
@@ -133,6 +153,8 @@ export function CrewDetailDialog({ assignmentId, data, onClose }: { assignmentId
                 <p className="mt-1 font-semibold">{contract ? formatMoney(contract.basicWage, contract.currency, locale) : "—"}</p>
                 <p className="text-xs text-muted-foreground">{t("fleet.perMonth")}</p>
               </div>
+              )}
+              {showContact && (
               <div className="rounded-lg border p-3">
                 <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
                   <Phone className="h-3.5 w-3.5" />
@@ -142,6 +164,8 @@ export function CrewDetailDialog({ assignmentId, data, onClose }: { assignmentId
                   {crew.phone}
                 </a>
               </div>
+              )}
+              {showContact && (
               <div className="rounded-lg border p-3">
                 <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
                   <Phone className="h-3.5 w-3.5" />
@@ -154,6 +178,17 @@ export function CrewDetailDialog({ assignmentId, data, onClose }: { assignmentId
                   {crew.nextOfKin.name} · {t(`fleet.kin.${crew.nextOfKin.relation}`)}
                 </p>
               </div>
+              )}
+            </div>
+          )}
+
+          {canRequest && (
+            <div className="mb-4 flex flex-wrap items-center gap-2">
+              <Button onClick={() => setMode("request")} disabled={hasOpenMasterRequest}>
+                <Send className="h-4 w-4" />
+                {t("masterRequest.button")}
+              </Button>
+              {hasOpenMasterRequest && <span className="text-xs text-muted-foreground">{t("masterRequest.alreadyOpen")}</span>}
             </div>
           )}
 
@@ -178,8 +213,11 @@ export function CrewDetailDialog({ assignmentId, data, onClose }: { assignmentId
                 <ul className="space-y-2 text-sm">
                   {alerts.openRequests.map((r) => (
                     <li key={r.id}>
-                      <p className="font-medium">{t(`fleet.requestType.${r.type}`)}</p>
-                      <p className="text-muted-foreground">{r.note}</p>
+                      <p className="font-medium">
+                        {t(`fleet.requestType.${r.type}`)}
+                        {r.masterReason && <span className="font-normal text-muted-foreground"> · {t(`masterRequest.reasons.${r.masterReason}`)}</span>}
+                      </p>
+                      {r.note && <p className="text-muted-foreground">{r.note}</p>}
                       <p className="text-xs text-muted-foreground">
                         {t("fleet.detail.requestedDate")}: {formatDate(r.requestedDate, locale)} · {t("fleet.detail.createdAt")}:{" "}
                         {formatDateTime(r.createdAt, locale)}

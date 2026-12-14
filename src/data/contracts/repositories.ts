@@ -67,6 +67,7 @@ export interface IAnnouncementRepository {
 export interface IRequestRepository {
   list(filter?: { crewId?: string; status?: CrewRequest["status"] }): Promise<CrewRequest[]>;
   update(id: string, patch: Partial<Omit<CrewRequest, "id">>): Promise<void>;
+  create(request: Omit<CrewRequest, "id" | "createdAt" | "status">): Promise<CrewRequest>;
 }
 
 export interface INotificationRepository {

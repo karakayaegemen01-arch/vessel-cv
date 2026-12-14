@@ -77,6 +77,7 @@ export function CrewChangeProgram({
           <p className="mt-0.5 text-xs text-muted-foreground">{t("dashboard.changeProgramHint")}</p>
         </div>
         <div className="flex gap-2">
+          {vessels.length > 1 && (
           <select value={vesselId} onChange={(e) => setVesselId(e.target.value)} className={selectClass} aria-label={t("dashboard.colVessel")}>
             <option value="">{t("dashboard.allVessels")}</option>
             {vessels.map((v) => (
@@ -85,6 +86,7 @@ export function CrewChangeProgram({
               </option>
             ))}
           </select>
+          )}
           <select value={rankId} onChange={(e) => setRankId(e.target.value)} className={selectClass} aria-label={t("crew.colRank")}>
             <option value="">{t("crew.allRanks")}</option>
             {ranks.map((r) => (

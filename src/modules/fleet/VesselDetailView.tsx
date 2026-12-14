@@ -13,16 +13,21 @@ import { formatDate, formatMoney } from "@/lib/utils";
 import { useSession } from "@/core/auth/session";
 import { can } from "@/core/rbac/permissions";
 import { CrewDetailDialog } from "./CrewDetailDialog";
+import { masterOnboardVesselId } from "./masterAccess";
 import { useFleetData } from "./useFleetData";
 
 export function VesselDetailView({ vesselId }: { vesselId: string }) {
   const { t, locale } = useI18n();
   const { data } = useFleetData();
-  const { role } = useSession();
-  const showSensitive = can(role, "crew.sensitive");
+  const { role, user } = useSession();
+  const showWage = can(role, "crew.sensitive");
+  const showContact = can(role, "crew.contact");
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
   if (!data) return <Loading />;
+  if (role === "master" && masterOnboardVesselId(user, data.assignments) !== vesselId) {
+    return <p className="rounded-lg border bg-card p-6 text-sm text-muted-foreground">{t("fleet.masterNotOnboard")}</p>;
+  }
   const vessel = data.vessels.find((v) => v.id === vesselId);
   if (!vessel) return <p className="text-sm text-muted-foreground">{t("fleet.notFound")}</p>;
 
@@ -36,10 +41,12 @@ export function VesselDetailView({ vesselId }: { vesselId: string }) {
 
   return (
     <>
+      {role !== "master" && (
       <Link href="/office/fleet" className="mb-4 inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground">
         <ArrowLeft className="h-4 w-4" />
         {t("fleet.back")}
       </Link>
+      )}
 
       <Card className="mb-5 overflow-hidden">
         <div className="flex flex-col sm:flex-row">
@@ -96,8 +103,8 @@ export function VesselDetailView({ vesselId }: { vesselId: string }) {
               <th className="px-4 py-2.5 font-medium">{t("fleet.colSignOn")}</th>
               <th className="px-4 py-2.5 font-medium">{t("fleet.colDays")}</th>
               <th className="px-4 py-2.5 font-medium">{t("fleet.colContractEnd")}</th>
-              {showSensitive && <th className="px-4 py-2.5 font-medium">{t("fleet.colWage")}</th>}
-              {showSensitive && <th className="px-4 py-2.5 font-medium">{t("fleet.colPhone")}</th>}
+              {showWage && <th className="px-4 py-2.5 font-medium">{t("fleet.colWage")}</th>}
+              {showContact && <th className="px-4 py-2.5 font-medium">{t("fleet.colPhone")}</th>}
               <th className="px-4 py-2.5 font-medium">{t("fleet.colAlerts")}</th>
             </tr>
           </thead>
@@ -127,10 +134,10 @@ export function VesselDetailView({ vesselId }: { vesselId: string }) {
                     <span className="mr-2 text-xs text-muted-foreground">{formatDate(a.plannedSignOffDate, locale)}</span>
                     <ExpiryChip expiresAt={a.plannedSignOffDate} />
                   </td>
-                  {showSensitive && (
+                  {showWage && (
                     <td className="whitespace-nowrap px-4 py-3 font-medium">{contract ? formatMoney(contract.basicWage, contract.currency, locale) : "—"}</td>
                   )}
-                  {showSensitive && (
+                  {showContact && (
                     <td className="whitespace-nowrap px-4 py-3">
                       <span className="block">{c?.phone}</span>
                       <span className="block text-xs text-muted-foreground">

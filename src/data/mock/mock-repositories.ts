@@ -96,6 +96,12 @@ export function createMockRepositories(): Repositories {
             )
             .sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
         ),
+      create: async (input) => {
+        const request = { ...input, id: newId("rq"), status: "open" as const, createdAt: new Date().toISOString() };
+        getDb().requests.push(request);
+        persist();
+        return delay(request);
+      },
       update: async (id, patch) => {
         const r = getDb().requests.find((x) => x.id === id);
         if (r) {
