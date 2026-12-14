@@ -66,6 +66,8 @@ export interface CrewMember {
   isRegular: boolean;
   /** Acil durumda ulaşılacak yakını */
   nextOfKin: NextOfKin;
+  /** Profil fotoğrafı (yoksa baş harfler gösterilir) */
+  photoUrl?: string;
 }
 
 export interface NextOfKin {

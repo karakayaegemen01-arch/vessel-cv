@@ -47,6 +47,35 @@ export function serviceMonths(crew: CrewMember): number {
   return Math.max(0, (now.getFullYear() - start.getFullYear()) * 12 + (now.getMonth() - start.getMonth()));
 }
 
+/** Takvim farkı: tam ay + kalan gün */
+export function monthsAndDays(fromIso: string, to: Date = new Date()): { months: number; days: number } {
+  const start = new Date(fromIso + "T00:00:00");
+  const end = new Date(to.getFullYear(), to.getMonth(), to.getDate());
+  if (end <= start) return { months: 0, days: 0 };
+  let months = (end.getFullYear() - start.getFullYear()) * 12 + (end.getMonth() - start.getMonth());
+  let anchor = new Date(start.getFullYear(), start.getMonth() + months, start.getDate());
+  if (anchor > end) {
+    months -= 1;
+    anchor = new Date(start.getFullYear(), start.getMonth() + months, start.getDate());
+  }
+  const days = Math.round((end.getTime() - anchor.getTime()) / 86400000);
+  return { months, days };
+}
+
+/** Yaş (tam yıl) */
+export function ageOf(birthDate: string, now: Date = new Date()): number {
+  const b = new Date(birthDate + "T00:00:00");
+  let age = now.getFullYear() - b.getFullYear();
+  const m = now.getMonth() - b.getMonth();
+  if (m < 0 || (m === 0 && now.getDate() < b.getDate())) age -= 1;
+  return age;
+}
+
+/** Gemide geçen gün kadar hakediş (aylık ücret / 30 × gün) */
+export function accruedEarnings(monthlyWage: number, days: number): number {
+  return Math.round((monthlyWage / 30) * days);
+}
+
 export type ServiceBucket = "lt1" | "1to3" | "3to5" | "gt5";
 
 export function serviceBucket(months: number): ServiceBucket {

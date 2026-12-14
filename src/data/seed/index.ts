@@ -143,6 +143,7 @@ const crew: CrewMember[] = crewSeed.map((c, i) => ({
   city: c.city,
   companyJoinDate: day(-c.joinedDaysAgo),
   isRegular: c.regular,
+  photoUrl: c.id === "c03" ? "/avatars/c03.svg" : undefined,
   nextOfKin: {
     name: c.kin[0],
     relation: c.kin[1],
