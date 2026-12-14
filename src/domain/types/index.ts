@@ -47,6 +47,11 @@ export interface Vessel {
   superintendentId: string;
   /** Gemi görseli (public/ altındaki yol). Faz 2'de gerçek fotoğraf yüklenebilecek. */
   imageUrl: string;
+  /** Kontrat (Annex-1 Madde 2) için tescil bilgileri */
+  grossTonnage?: number;
+  /** Bağlama / sicil limanı */
+  portOfRegistry?: string;
+  registryNo?: string;
 }
 
 export interface SafeManningRequirement {
@@ -80,6 +85,26 @@ export interface CrewMember {
   address?: Address;
   bank?: BankAccount;
   allotment?: Allotment;
+  /** Gemide nakit avans için hesap (Annex-1 Madde 1-j) */
+  advanceAccount?: BankAccount;
+  /** Kontratta istenen kimlik bilgileri */
+  identity?: CrewIdentity;
+}
+
+/** Kontrat ve Annex-1'de istenen ek kimlik bilgileri */
+export interface CrewIdentity {
+  fatherName?: string;
+  birthPlace?: string;
+  /** T.C. Kimlik No */
+  nationalId?: string;
+  /** SGK sicil numarası */
+  sgkNo?: string;
+  homePhone?: string;
+  /** Gemiadamı sicil limanı ve numarası */
+  registryPort?: string;
+  registryNo?: string;
+  /** Yurda iade (repatriation) yeri */
+  repatriationPlace?: string;
 }
 
 export interface Address {
@@ -94,6 +119,8 @@ export interface BankAccount {
   accountHolder: string;
   iban: string;
   currency: "USD" | "EUR" | "TRY";
+  branch?: string;
+  accountNo?: string;
 }
 
 /** Maaşın bir kısmının aileye gönderilmesi */
@@ -234,7 +261,10 @@ export interface Contract {
   startDate: string;
   endDate: string;
   durationMonths: number;
+  /** Aylık toplam ödenecek ücret (her şey dahil) */
   basicWage: number;
+  /** Taban ücret (Basic wage, 48 saat/hafta). Fazla mesai, izin ücreti ve izin istihkakı bundan hesaplanır; kalan kısım şirket ikramiyesidir. */
+  baseWage?: number;
   currency: "USD" | "EUR";
   status: "draft" | "active" | "ended";
   /** Eski tek dosya alanı (Faz 2 ilk sürüm) */

@@ -9,15 +9,10 @@ export interface ManningGap {
 }
 
 /** Safe manning gereksinimi ile gemideki (onboard) atamaları karşılaştırır */
-export function computeManningGaps(
-  requirements: SafeManningRequirement[],
-  assignments: Assignment[],
-): ManningGap[] {
+export function computeManningGaps(requirements: SafeManningRequirement[], assignments: Assignment[]): ManningGap[] {
   return requirements
     .map((req) => {
-      const actual = assignments.filter(
-        (a) => a.status === "onboard" && a.vesselId === req.vesselId && a.rankId === req.rankId,
-      ).length;
+      const actual = assignments.filter((a) => a.status === "onboard" && a.vesselId === req.vesselId && a.rankId === req.rankId).length;
       return {
         vesselId: req.vesselId,
         rankId: req.rankId,

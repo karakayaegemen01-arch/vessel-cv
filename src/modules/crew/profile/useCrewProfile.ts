@@ -16,7 +16,17 @@ export function useCrewProfile(crewId: string) {
         r.crew.listSeaService(crewId),
         r.users.list(),
       ]);
-      return { member, ranks, vessels, assignments, allAssignments, contracts, documents, seaService, account: users.find((u) => u.crewMemberId === crewId) ?? null };
+      return {
+        member,
+        ranks,
+        vessels,
+        assignments,
+        allAssignments,
+        contracts,
+        documents,
+        seaService,
+        account: users.find((u) => u.crewMemberId === crewId) ?? null,
+      };
     },
     [crewId],
   );

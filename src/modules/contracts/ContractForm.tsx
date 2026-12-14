@@ -10,6 +10,8 @@ import type { Assignment, AttachedFile, Contract, CrewDocument, CrewMember, Rank
 import { formatDate, todayIso } from "@/lib/utils";
 import { readAttachedFile } from "@/modules/files/fileUtils";
 import { addMonths, assignWithContract } from "./service";
+import { suggestBaseWage } from "./wage";
+import { WageFields } from "./WageFields";
 
 export interface ContractFormData {
   crew: CrewMember[];
@@ -63,6 +65,11 @@ export function ContractForm({
     data.ranks.find((r) => r.id === rid)?.baseWage ??
     0;
   const [wage, setWage] = useState(() => suggestWage(rankId, crewId));
+  const [baseWage, setBaseWage] = useState(() => suggestBaseWage(suggestWage(rankId, crewId)));
+  const applyWage = (n: number) => {
+    setWage(n);
+    setBaseWage(suggestBaseWage(n));
+  };
 
   const onboardOnVessel = data.assignments
     .filter((a) => a.vesselId === vesselId && a.status === "onboard")
@@ -77,7 +84,7 @@ export function ContractForm({
     const c = data.crew.find((x) => x.id === id);
     if (c) {
       setRankId(c.rankId);
-      setWage(suggestWage(c.rankId, c.id));
+      applyWage(suggestWage(c.rankId, c.id));
     }
   }
 
@@ -105,6 +112,7 @@ export function ContractForm({
       signOnPort: port,
       durationMonths: months,
       basicWage: wage,
+      baseWage,
       currency,
       relievesAssignmentId: relieves || undefined,
       signedFile: file,
@@ -149,7 +157,7 @@ export function ContractForm({
             value={rankId}
             onChange={(e) => {
               setRankId(e.target.value);
-              setWage(suggestWage(e.target.value, crewId));
+              applyWage(suggestWage(e.target.value, crewId));
             }}
           >
             {data.ranks.map((r) => (
@@ -184,17 +192,7 @@ export function ContractForm({
             ))}
           </Select>
         </Field>
-        <div className="grid grid-cols-[1fr,90px] gap-2">
-          <Field label={t("contracts.wage")}>
-            <Input type="number" min={1} step="any" value={wage} onChange={(e) => setWage(Number(e.target.value))} required />
-          </Field>
-          <Field label={t("profile.currency")}>
-            <Select value={currency} onChange={(e) => setCurrency(e.target.value as Contract["currency"])}>
-              <option>USD</option>
-              <option>EUR</option>
-            </Select>
-          </Field>
-        </div>
+        <WageFields total={wage} base={baseWage} currency={currency} onTotal={applyWage} onBase={setBaseWage} onCurrency={setCurrency} />
         <Field label={t("signing.officeFileLabel")} className="sm:col-span-2" hint={file ? file.name : t("contracts.fileHint")}>
           <label className="flex h-9 cursor-pointer items-center gap-2 rounded-md border border-dashed bg-card px-3 text-sm text-muted-foreground hover:bg-muted">
             <Paperclip className="h-4 w-4" />

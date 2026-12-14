@@ -21,6 +21,8 @@ import { readAttachedFile } from "@/modules/files/fileUtils";
 import { masterOnboardVesselId } from "@/modules/fleet/masterAccess";
 import { ContractForm } from "./ContractForm";
 import { openContractPdf } from "./pdf";
+import { suggestBaseWage } from "./wage";
+import { WageFields } from "./WageFields";
 import { addMonths, confirmSignOn, createExtension, signingStatus, uploadCrewSigned, uploadOfficeSigned } from "./service";
 import { SigningCell } from "./SigningCell";
 
@@ -37,7 +39,7 @@ export function ContractsView() {
   const [signOn, setSignOn] = useState<Assignment | null>(null);
   const [signOnDate, setSignOnDate] = useState(todayIso());
   const [extending, setExtending] = useState<Contract | null>(null);
-  const [ext, setExt] = useState({ months: 2, wage: 0, currency: "USD" as Contract["currency"] });
+  const [ext, setExt] = useState({ months: 2, wage: 0, base: 0, currency: "USD" as Contract["currency"] });
   const [busy, setBusy] = useState<string | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
   const pendingUpload = useRef<{ contract: Contract; side: "office" | "crew" } | null>(null);
@@ -91,6 +93,9 @@ export function ContractsView() {
       rank: data!.ranks.find((r) => r.id === k.rankId),
       vessel: data!.vessels.find((v) => v.id === k.vesselId),
       documents: data!.documents.filter((d) => d.crewId === k.crewId),
+      assignment:
+        data!.assignments.find((a) => a.contractId === k.id) ??
+        data!.assignments.find((a) => a.crewId === k.crewId && a.vesselId === k.vesselId && a.status !== "completed"),
       original: k.extendsContractId ? data!.contracts.find((x) => x.id === k.extendsContractId) : undefined,
     });
     setBusy(null);
@@ -272,7 +277,7 @@ export function ContractsView() {
                           variant="outline"
                           className="h-7 px-2 text-xs"
                           onClick={() => {
-                            setExt({ months: 2, wage: k.basicWage, currency: k.currency });
+                            setExt({ months: 2, wage: k.basicWage, base: k.baseWage ?? suggestBaseWage(k.basicWage), currency: k.currency });
                             setExtending(k);
                           }}
                         >
@@ -314,7 +319,7 @@ export function ContractsView() {
             className="space-y-4"
             onSubmit={async (e) => {
               e.preventDefault();
-              const created = await createExtension(extending, ext.months, ext.wage, ext.currency);
+              const created = await createExtension(extending, ext.months, ext.wage, ext.currency, ext.base);
               setExtending(null);
               await pdf(created);
             }}
@@ -322,7 +327,7 @@ export function ContractsView() {
             <p className="text-sm text-muted-foreground">
               {t("signing.extendCurrent", { start: formatDate(extending.startDate, locale), end: formatDate(extending.endDate, locale) })}
             </p>
-            <div className="grid gap-3 sm:grid-cols-3">
+            <div className="grid gap-3 sm:grid-cols-2">
               <Field label={t("signing.extendMonths")} hint={t("contracts.endsOn", { date: formatDate(addMonths(extending.endDate, ext.months), locale) })}>
                 <Select value={ext.months} onChange={(e) => setExt({ ...ext, months: Number(e.target.value) })}>
                   {[1, 2, 3, 4, 5, 6].map((n) => (
@@ -332,15 +337,14 @@ export function ContractsView() {
                   ))}
                 </Select>
               </Field>
-              <Field label={t("contracts.wage")}>
-                <Input type="number" min={1} step="any" value={ext.wage} onChange={(e) => setExt({ ...ext, wage: Number(e.target.value) })} required />
-              </Field>
-              <Field label={t("profile.currency")}>
-                <Select value={ext.currency} onChange={(e) => setExt({ ...ext, currency: e.target.value as Contract["currency"] })}>
-                  <option>USD</option>
-                  <option>EUR</option>
-                </Select>
-              </Field>
+              <WageFields
+                total={ext.wage}
+                base={ext.base}
+                currency={ext.currency}
+                onTotal={(n) => setExt({ ...ext, wage: n, base: suggestBaseWage(n) })}
+                onBase={(n) => setExt({ ...ext, base: n })}
+                onCurrency={(c) => setExt({ ...ext, currency: c })}
+              />
             </div>
             <p className="text-xs text-muted-foreground">{t("signing.extendHint")}</p>
             <div className="flex justify-end gap-2">

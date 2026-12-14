@@ -106,13 +106,7 @@ export function reliefFor(assignmentId: string, assignments: Assignment[]) {
  */
 export function reliefNeeded(assignments: Assignment[], withinDays = 15) {
   return assignments
-    .filter(
-      (a) =>
-        a.status === "onboard" &&
-        a.plannedSignOffDate &&
-        daysUntil(a.plannedSignOffDate) <= withinDays &&
-        !reliefFor(a.id, assignments),
-    )
+    .filter((a) => a.status === "onboard" && a.plannedSignOffDate && daysUntil(a.plannedSignOffDate) <= withinDays && !reliefFor(a.id, assignments))
     .sort((a, b) => (a.plannedSignOffDate ?? "").localeCompare(b.plannedSignOffDate ?? ""));
 }
 

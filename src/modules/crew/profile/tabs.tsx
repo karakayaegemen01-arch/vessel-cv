@@ -11,7 +11,7 @@ import { notifyDataChanged } from "@/core/events";
 import { useI18n } from "@/core/i18n/I18nProvider";
 import { getRepositories } from "@/data/provider";
 import { ageOf, monthsAndDays } from "@/domain/rules/crew";
-import type { Allotment, BankAccount, CrewMember, NextOfKin } from "@/domain/types";
+import type { Allotment, BankAccount, CrewIdentity, CrewMember, NextOfKin } from "@/domain/types";
 import { formatDate, formatMoney } from "@/lib/utils";
 import { CrewDocumentsSection } from "@/modules/documents/CrewDocumentsSection";
 import { SigningCell } from "@/modules/contracts/SigningCell";
@@ -25,12 +25,25 @@ async function saveCrew(id: string, patch: Partial<CrewMember>) {
 
 const RELATIONS: NextOfKin["relation"][] = ["spouse", "mother", "father", "sibling"];
 
+/** Kontrat ve Annex-1 için gereken kimlik alanları */
+const IDENTITY_FIELDS: (keyof CrewIdentity)[] = [
+  "fatherName",
+  "birthPlace",
+  "nationalId",
+  "sgkNo",
+  "homePhone",
+  "registryPort",
+  "registryNo",
+  "repatriationPlace",
+];
+
 /* ---------------- Kişisel ---------------- */
 export function PersonalTab({ data, canEdit }: { data: CrewProfileData; canEdit: boolean }) {
   const { t, locale } = useI18n();
   const m = data.member!;
   const [form, setForm] = useState(m);
   const [kin, setKin] = useState(m.nextOfKin);
+  const [idf, setIdf] = useState<CrewIdentity>(m.identity ?? {});
   const service = monthsAndDays(m.companyJoinDate);
   const rank = data.ranks.find((r) => r.id === m.rankId);
 
@@ -101,6 +114,29 @@ export function PersonalTab({ data, canEdit }: { data: CrewProfileData; canEdit:
               <input type="checkbox" checked={form.isRegular} onChange={(e) => setForm({ ...form, isRegular: e.target.checked })} />
               {t("profile.regular")}
             </label>
+          </div>
+        }
+      />
+
+      <EditableCard
+        title={t("identity.title")}
+        canEdit={canEdit}
+        onStartEdit={() => setIdf(m.identity ?? {})}
+        onSave={() => saveCrew(m.id, { identity: idf })}
+        view={<InfoGrid items={IDENTITY_FIELDS.map((k) => [t(`identity.${k}`), m.identity?.[k]] as [string, string | undefined])} />}
+        form={
+          <div className="grid gap-3 sm:grid-cols-2">
+            <p className="text-xs text-muted-foreground sm:col-span-2">{t("identity.hint")}</p>
+            {IDENTITY_FIELDS.map((k) => (
+              <Field key={k} label={t(`identity.${k}`)}>
+                <Input
+                  value={idf[k] ?? ""}
+                  inputMode={k === "nationalId" || k === "sgkNo" ? "numeric" : undefined}
+                  maxLength={k === "nationalId" ? 11 : undefined}
+                  onChange={(e) => setIdf({ ...idf, [k]: e.target.value || undefined })}
+                />
+              </Field>
+            ))}
           </div>
         }
       />
@@ -193,6 +229,7 @@ export function BankTab({ data, canEdit }: { data: CrewProfileData; canEdit: boo
   const emptyAllot: Allotment = { recipientName: m.nextOfKin.name, relation: m.nextOfKin.relation, bankName: "", iban: "TR", percent: 30 };
   const [bank, setBank] = useState(m.bank ?? emptyBank);
   const [allot, setAllot] = useState<Allotment | null>(m.allotment ?? null);
+  const [adv, setAdv] = useState<BankAccount>(m.advanceAccount ?? emptyBank);
   const active = data.contracts.find((k) => k.status === "active") ?? data.contracts[0];
   const ibanOk = (v: string) => /^TR\d{2}[\d ]{20,30}$/.test(v.replace(/\s+/g, " ").trim());
 
@@ -208,7 +245,14 @@ export function BankTab({ data, canEdit }: { data: CrewProfileData; canEdit: boo
             items={[
               [t("profile.bankName"), m.bank?.bankName],
               [t("profile.accountHolder"), m.bank?.accountHolder],
-              ["IBAN", <span key="i" className="font-mono">{m.bank?.iban}</span>],
+              [t("identity.branch"), m.bank?.branch],
+              [t("identity.accountNo"), m.bank?.accountNo],
+              [
+                "IBAN",
+                <span key="i" className="font-mono">
+                  {m.bank?.iban}
+                </span>,
+              ],
               [t("profile.currency"), m.bank?.currency],
             ]}
           />
@@ -220,6 +264,12 @@ export function BankTab({ data, canEdit }: { data: CrewProfileData; canEdit: boo
             </Field>
             <Field label={t("profile.accountHolder")}>
               <Input value={bank.accountHolder} onChange={(e) => setBank({ ...bank, accountHolder: e.target.value })} required />
+            </Field>
+            <Field label={t("identity.branch")}>
+              <Input value={bank.branch ?? ""} onChange={(e) => setBank({ ...bank, branch: e.target.value || undefined })} />
+            </Field>
+            <Field label={t("identity.accountNo")}>
+              <Input value={bank.accountNo ?? ""} onChange={(e) => setBank({ ...bank, accountNo: e.target.value || undefined })} />
             </Field>
             <Field label="IBAN" className="sm:col-span-2" error={bank.iban.length > 4 && !ibanOk(bank.iban) ? t("profile.ibanInvalid") : undefined}>
               <Input className="font-mono" value={bank.iban} onChange={(e) => setBank({ ...bank, iban: e.target.value.toUpperCase() })} required />
@@ -246,7 +296,12 @@ export function BankTab({ data, canEdit }: { data: CrewProfileData; canEdit: boo
               items={[
                 [t("profile.recipient"), `${m.allotment.recipientName} · ${t(`fleet.kin.${m.allotment.relation}`)}`],
                 [t("profile.bankName"), m.allotment.bankName],
-                ["IBAN", <span key="i" className="font-mono">{m.allotment.iban}</span>],
+                [
+                  "IBAN",
+                  <span key="i" className="font-mono">
+                    {m.allotment.iban}
+                  </span>,
+                ],
                 [
                   t("profile.percent"),
                   active
@@ -278,7 +333,14 @@ export function BankTab({ data, canEdit }: { data: CrewProfileData; canEdit: boo
                 <Input value={allot.bankName} onChange={(e) => setAllot({ ...allot, bankName: e.target.value })} required />
               </Field>
               <Field label={t("profile.percent")}>
-                <Input type="number" min={1} max={100} value={allot.percent} onChange={(e) => setAllot({ ...allot, percent: Number(e.target.value) })} required />
+                <Input
+                  type="number"
+                  min={1}
+                  max={100}
+                  value={allot.percent}
+                  onChange={(e) => setAllot({ ...allot, percent: Number(e.target.value) })}
+                  required
+                />
               </Field>
               <Field label="IBAN" className="sm:col-span-2" error={allot.iban.length > 4 && !ibanOk(allot.iban) ? t("profile.ibanInvalid") : undefined}>
                 <Input className="font-mono" value={allot.iban} onChange={(e) => setAllot({ ...allot, iban: e.target.value.toUpperCase() })} required />
@@ -294,6 +356,48 @@ export function BankTab({ data, canEdit }: { data: CrewProfileData; canEdit: boo
               {t("profile.addAllotment")}
             </Button>
           )
+        }
+      />
+
+      <EditableCard
+        title={t("identity.advance")}
+        canEdit={canEdit}
+        onStartEdit={() => setAdv(m.advanceAccount ?? emptyBank)}
+        onSave={() => saveCrew(m.id, { advanceAccount: adv.bankName ? adv : undefined })}
+        view={
+          m.advanceAccount ? (
+            <InfoGrid
+              items={[
+                [t("profile.bankName"), m.advanceAccount.bankName],
+                [t("identity.branch"), m.advanceAccount.branch],
+                [t("identity.accountNo"), m.advanceAccount.accountNo],
+                [
+                  "IBAN",
+                  <span key="i" className="font-mono">
+                    {m.advanceAccount.iban}
+                  </span>,
+                ],
+              ]}
+            />
+          ) : (
+            <p className="text-sm text-muted-foreground">{t("identity.noAdvance")}</p>
+          )
+        }
+        form={
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Field label={t("profile.bankName")}>
+              <Input value={adv.bankName} onChange={(e) => setAdv({ ...adv, bankName: e.target.value })} />
+            </Field>
+            <Field label={t("identity.branch")}>
+              <Input value={adv.branch ?? ""} onChange={(e) => setAdv({ ...adv, branch: e.target.value || undefined })} />
+            </Field>
+            <Field label={t("identity.accountNo")}>
+              <Input value={adv.accountNo ?? ""} onChange={(e) => setAdv({ ...adv, accountNo: e.target.value || undefined })} />
+            </Field>
+            <Field label="IBAN" error={adv.iban.length > 4 && !ibanOk(adv.iban) ? t("profile.ibanInvalid") : undefined}>
+              <Input className="font-mono" value={adv.iban} onChange={(e) => setAdv({ ...adv, iban: e.target.value.toUpperCase() })} />
+            </Field>
+          </div>
         }
       />
     </div>
@@ -322,7 +426,7 @@ export function SeaServiceTab({ data, canEdit }: { data: CrewProfileData; canEdi
   const internal = data.assignments
     .filter((a) => (a.status === "completed" || a.status === "onboard") && a.signOnDate)
     .map((a) => {
-      const end = a.actualSignOffDate ?? (a.status === "onboard" ? today : a.plannedSignOffDate ?? today);
+      const end = a.actualSignOffDate ?? (a.status === "onboard" ? today : (a.plannedSignOffDate ?? today));
       const vessel = data.vessels.find((v) => v.id === a.vesselId);
       return {
         id: a.id,
@@ -425,16 +529,16 @@ export function SeaServiceTab({ data, canEdit }: { data: CrewProfileData; canEdi
           <tbody className="divide-y">
             {rows.map((r) => (
               <tr key={r.id}>
-                <td className="whitespace-nowrap px-4 py-2.5">
-                  {r.ours ? <Badge tone="blue">{r.company}</Badge> : r.company}
-                </td>
+                <td className="whitespace-nowrap px-4 py-2.5">{r.ours ? <Badge tone="blue">{r.company}</Badge> : r.company}</td>
                 <td className="px-4 py-2.5">
                   <p className="whitespace-nowrap font-medium">{r.vesselName}</p>
                   <p className="text-xs text-muted-foreground">{r.vesselType}</p>
                 </td>
                 <td className="px-4 py-2.5">{data.ranks.find((x) => x.id === r.rankId)?.code}</td>
                 <td className="whitespace-nowrap px-4 py-2.5">{formatDate(r.signOn, locale)}</td>
-                <td className="whitespace-nowrap px-4 py-2.5">{r.ongoing ? <Badge tone="green">{t("profile.ongoing")}</Badge> : formatDate(r.signOff, locale)}</td>
+                <td className="whitespace-nowrap px-4 py-2.5">
+                  {r.ongoing ? <Badge tone="green">{t("profile.ongoing")}</Badge> : formatDate(r.signOff, locale)}
+                </td>
                 <td className="px-4 py-2.5">{daysBetween(r.signOn, r.signOff)}</td>
                 <td className="px-2 py-2.5 text-right">
                   {canEdit && !r.ours && (

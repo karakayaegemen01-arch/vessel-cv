@@ -23,6 +23,8 @@ export interface AssignInput {
   signOnPort: string;
   durationMonths: number;
   basicWage: number;
+  /** Taban ücret (ücret dökümü için) */
+  baseWage?: number;
   currency: Contract["currency"];
   relievesAssignmentId?: string;
   signedFile?: AttachedFile;
@@ -41,6 +43,7 @@ export async function assignWithContract(input: AssignInput) {
     endDate,
     durationMonths: input.durationMonths,
     basicWage: input.basicWage,
+    baseWage: input.baseWage,
     currency: input.currency,
     status: "draft",
     signing: input.signedFile ? { officeFile: input.signedFile, officeSignedAt: new Date().toISOString() } : undefined,
@@ -193,7 +196,7 @@ export async function uploadCrewSigned(k: Contract, file: AttachedFile, by: stri
 }
 
 /** Uzatma: asıl kontratın bitişinden başlayan yeni kontrat hazırlanır (aynı çift imza akışı) */
-export async function createExtension(old: Contract, months: number, wage: number, currency: Contract["currency"]) {
+export async function createExtension(old: Contract, months: number, wage: number, currency: Contract["currency"], baseWage?: number) {
   const repos = getRepositories();
   const start = old.endDate;
   const ext = await repos.contracts.create({
@@ -204,6 +207,7 @@ export async function createExtension(old: Contract, months: number, wage: numbe
     endDate: addMonths(start, months),
     durationMonths: months,
     basicWage: wage,
+    baseWage,
     currency,
     status: "draft",
     extendsContractId: old.id,

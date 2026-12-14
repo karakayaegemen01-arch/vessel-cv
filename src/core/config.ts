@@ -1,6 +1,6 @@
-// Şirket bilgileri (kontrat PDF'lerinde kullanılır). Excel kontrat şablonu gelince güncellenecek.
+// Şirket bilgileri (kontrat ve Annex-1 PDF'lerinde "İşveren" olarak kullanılır).
+// Şirketin kontrat şablonundaki (KONTRAT ÖRNEĞİ.xlsx) yazımla aynıdır.
 export const COMPANY = {
-  name: "Vessel CV Denizcilik ve Gemi İşletmeciliği A.Ş.",
-  address: "Tuzla Tersaneler Bölgesi, İstanbul / Türkiye",
-  phone: "+90 216 000 00 00",
+  name: "BATTAL MARINE GEMİ İŞLETMECİLİĞİ A.Ş.",
+  address: "YAVER SELAHATTIN SOKAK NO.4 EMIRGAN 34467 SARIYER ISTANBUL",
 };
