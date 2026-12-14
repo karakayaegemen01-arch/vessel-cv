@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { AlertTriangle, CalendarClock, FileWarning, Ship, Users, UserCheck } from "lucide-react";
+import { AlertTriangle, CalendarClock, FileWarning, Send, Ship, Users, UserCheck } from "lucide-react";
 import type { ReactNode } from "react";
 import { ExpiryChip } from "@/components/shared/ExpiryChip";
 import { Loading } from "@/components/shared/Loading";
@@ -13,7 +13,7 @@ import { useRepoQuery } from "@/core/hooks/useRepoQuery";
 import { useI18n } from "@/core/i18n/I18nProvider";
 import { reliefNeeded } from "@/domain/rules/crew";
 import { isOnRadar } from "@/domain/rules/expiry";
-import { daysUntil, formatDate } from "@/lib/utils";
+import { daysUntil, formatDate, formatDateTime } from "@/lib/utils";
 import { vesselScope } from "@/modules/scope";
 import { CrewChangeProgram } from "./CrewChangeProgram";
 
@@ -38,15 +38,16 @@ export function DashboardView() {
 
   const { data } = useRepoQuery(
     async (r) => {
-      const [vessels, crew, ranks, assignments, contracts, documents] = await Promise.all([
+      const [vessels, crew, ranks, assignments, contracts, documents, requests] = await Promise.all([
         r.vessels.list(),
         r.crew.list(),
         r.reference.listRanks(),
         r.assignments.list({ vesselId: scope }),
         r.contracts.list({ vesselId: scope }),
         r.documents.list(),
+        r.requests.list({ status: "open" }),
       ]);
-      return { vessels, crew, ranks, assignments, contracts, documents };
+      return { vessels, crew, ranks, assignments, contracts, documents, requests };
     },
     [scope],
   );
@@ -65,6 +66,9 @@ export function DashboardView() {
     return c ? `${c.firstName} ${c.lastName}` : id;
   };
   const rankCode = (id: string) => rankById.get(id)?.code ?? "";
+
+  // Kaptanlardan gelen açık ayrılış/değişim talepleri (ofis mutlaka görür)
+  const masterRequests = data.requests.filter((r) => r.type === "master_change");
 
   // 1) Kontrat bitimine ≤15 gün kalmış ve yerine kimse planlanmamış personel
   const gaps = reliefNeeded(data.assignments, 15);
@@ -102,6 +106,59 @@ export function DashboardView() {
 
       <div className="grid gap-4 xl:grid-cols-2">
         <CrewChangeProgram assignments={data.assignments} crew={data.crew} ranks={data.ranks} vessels={vessels} />
+
+        {!scope && (
+          <Card className="xl:col-span-2">
+            <CardHeader>
+              <div>
+                <CardTitle>
+                  <Send className="h-4 w-4 text-amber-500" />
+                  {t("dashboard.masterRequests")}
+                  {masterRequests.length > 0 && (
+                    <span className="rounded-full bg-amber-500 px-2 py-0.5 text-xs font-semibold text-white">{masterRequests.length}</span>
+                  )}
+                </CardTitle>
+                <p className="mt-0.5 text-xs text-muted-foreground">{t("dashboard.masterRequestsHint")}</p>
+              </div>
+            </CardHeader>
+            <CardContent>
+              {masterRequests.length === 0 ? (
+                <p className="text-sm text-muted-foreground">{t("dashboard.masterRequestsNone")}</p>
+              ) : (
+                <ul className="divide-y">
+                  {masterRequests.map((r) => {
+                    const a = data.assignments.find((x) => x.crewId === r.crewId && x.status === "onboard");
+                    return (
+                      <li key={r.id}>
+                        <Link
+                          href={a ? `/office/fleet/${a.vesselId}` : "/office/fleet"}
+                          className="flex flex-wrap items-center justify-between gap-2 rounded-md px-2 py-2.5 text-sm hover:bg-muted/50"
+                        >
+                          <div className="min-w-0">
+                            <p className="font-medium">
+                              {crewName(r.crewId)} <span className="text-muted-foreground">· {rankCode(a?.rankId ?? crewById.get(r.crewId)?.rankId ?? "")}</span>
+                              {a && <span className="text-muted-foreground"> · {vesselById.get(a.vesselId)?.name}</span>}
+                            </p>
+                            <p className="text-xs text-muted-foreground">
+                              {r.masterReason && t(`masterRequest.reasons.${r.masterReason}`)}
+                              {r.note && ` · ${r.note}`}
+                            </p>
+                          </div>
+                          <div className="text-right text-xs text-muted-foreground">
+                            <p>
+                              {t("fleet.detail.requestedDate")}: <span className="font-medium text-foreground">{formatDate(r.requestedDate, locale)}</span>
+                            </p>
+                            <p>{formatDateTime(r.createdAt, locale)}</p>
+                          </div>
+                        </Link>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </CardContent>
+          </Card>
+        )}
 
         <Card>
           <CardHeader className="flex-col items-start gap-0.5">

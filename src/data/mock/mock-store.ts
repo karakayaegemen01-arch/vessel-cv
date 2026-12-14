@@ -3,7 +3,7 @@
 // IndexedDB'ye taşınacak; repository arayüzleri değişmeyecek.)
 import { buildSeed, type SeedData } from "@/data/seed";
 
-const STORAGE_KEY = "vessel-cv:db:v4";
+const STORAGE_KEY = "vessel-cv:db:v5";
 
 let memory: SeedData | null = null;
 

@@ -421,6 +421,17 @@ const requests: CrewRequest[] = [
     createdAt: dateTime(-90, "10:00"),
     responseNote: "Onaylandı, rölyef planlandı.",
   },
+  {
+    id: "rq-5",
+    crewId: "c05",
+    type: "master_change",
+    requestedDate: day(25),
+    note: "Pasaportunun süresi doldu, limanda vize işlemleri yapılamıyor. Bir sonraki uygun limanda değişimini talep ediyorum.",
+    status: "open",
+    createdAt: dateTime(-1, "06:30"),
+    requestedByUserId: "u-master",
+    masterReason: "other",
+  },
 ];
 
 const notifications: AppNotification[] = [
@@ -507,6 +518,14 @@ crew
 
 // Ofis ve kaptan bildirimleri
 const officeNotes: Omit<AppNotification, "id" | "userId">[] = [
+  {
+    type: "request",
+    title: { tr: "Kaptan değişim talebi: 2/E Burak Şahin", en: "Master's change request: 2/E Burak Şahin" },
+    body: { tr: "MV Anadolu Star · sebep: Diğer. Pasaportunun süresi doldu.", en: "MV Anadolu Star · reason: Other. Passport has expired." },
+    createdAt: dateTime(-1, "06:30"),
+    readAt: null,
+    link: "/office/fleet/v-anadolu",
+  },
   {
     type: "request",
     title: { tr: "Yeni Sign-Off talebi: Emre Kaya", en: "New sign-off request: Emre Kaya" },

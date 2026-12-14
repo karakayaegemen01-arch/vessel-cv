@@ -44,7 +44,7 @@ const MATRIX: Record<Role, Permission[] | "*"> = {
     "reports.export",
   ],
   // Master yalnızca kendi gemisinin verisini görür (kapsam servis katmanında uygulanır)
-  master: ["dashboard.view", "crew.view", "fleet.view", "crew.contact", "crewchange.request", "ism.manage", "appraisals.write"],
+  master: ["dashboard.view", "crew.view", "fleet.view", "crew.sensitive", "crew.contact", "crewchange.request", "ism.manage", "appraisals.write"],
   crew: ["portal.use"],
 };
 
