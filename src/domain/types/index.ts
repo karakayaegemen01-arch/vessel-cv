@@ -36,6 +36,8 @@ export interface Vessel {
   dwt: number;
   builtYear: number;
   superintendentId: string;
+  /** Gemi görseli (public/ altındaki yol). Faz 2'de gerçek fotoğraf yüklenebilecek. */
+  imageUrl: string;
 }
 
 export interface SafeManningRequirement {
@@ -58,6 +60,10 @@ export interface CrewMember {
   phone: string;
   email?: string;
   city: string;
+  /** Şirkette ilk işe başlama tarihi (bizde çalışma süresi buradan hesaplanır) */
+  companyJoinDate: string;
+  /** Düzenli (sürekli çalışan) personel mi */
+  isRegular: boolean;
 }
 
 export type AssignmentStatus = "planned" | "onboard" | "completed" | "cancelled";
@@ -72,7 +78,11 @@ export interface Assignment {
   signOnPort: string | null;
   plannedSignOffDate: string | null;
   signOffPort: string | null;
+  /** Gerçekleşen ayrılış tarihi (tamamlanan görevler için) */
+  actualSignOffDate: string | null;
   contractId: string | null;
+  /** Planlanan görev, gemideki hangi personelin yerine (rölyef) */
+  relievesAssignmentId?: string;
 }
 
 export interface Contract {
@@ -133,4 +143,32 @@ export interface Announcement {
   body: LocalizedText;
   publishedAt: string;
   pinned: boolean;
+}
+
+export type RequestType = "sign_off" | "sign_on";
+export type RequestStatus = "open" | "approved" | "rejected";
+
+export interface CrewRequest {
+  id: string;
+  crewId: string;
+  type: RequestType;
+  /** Sign-off için istenen ayrılış tarihi, sign-on için müsaitlik tarihi */
+  requestedDate: string;
+  note: string;
+  status: RequestStatus;
+  createdAt: string;
+  responseNote?: string;
+}
+
+export type NotificationType = "document" | "flight" | "request" | "announcement" | "contract";
+
+export interface AppNotification {
+  id: string;
+  userId: string;
+  type: NotificationType;
+  title: LocalizedText;
+  body: LocalizedText;
+  createdAt: string;
+  readAt: string | null;
+  link?: string;
 }

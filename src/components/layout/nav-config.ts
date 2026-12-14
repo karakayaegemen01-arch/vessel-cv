@@ -1,5 +1,6 @@
 import {
   Anchor,
+  Bell,
   BookOpenCheck,
   Briefcase,
   ClipboardCheck,
@@ -72,6 +73,7 @@ export const PORTAL_NAV: PortalNavItem[] = [
   { key: "assignments", icon: Briefcase, phase: 3, bottom: true },
   { key: "wallet", icon: Wallet, phase: 5, bottom: true },
   { key: "documents", icon: FileText, phase: 3, bottom: true },
+  { key: "notifications", icon: Bell, phase: 1, bottom: false },
   { key: "portalQms", icon: BookOpenCheck, phase: 3, bottom: false },
   { key: "portalRequests", icon: Send, phase: 3, bottom: false },
   { key: "messages", icon: MessageSquare, phase: 3, bottom: false },

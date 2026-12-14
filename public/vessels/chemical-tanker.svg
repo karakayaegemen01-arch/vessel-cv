@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" role="img" aria-label="Chemical tanker">
+  <defs>
+    <linearGradient id="sky2" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f0a46b"/>
+      <stop offset="0.55" stop-color="#f7d3a6"/>
+      <stop offset="1" stop-color="#cfe3f0"/>
+    </linearGradient>
+    <linearGradient id="sea2" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#245d7e"/>
+      <stop offset="1" stop-color="#0c2f48"/>
+    </linearGradient>
+  </defs>
+  <rect width="640" height="360" fill="url(#sky2)"/>
+  <circle cx="110" cy="90" r="34" fill="#fff1cf" opacity="0.85"/>
+  <path d="M0 252 C 140 242, 250 262, 360 250 S 560 242, 640 254 L640 360 L0 360 Z" fill="url(#sea2)"/>
+  <!-- hull -->
+  <path d="M40 210 L605 210 L582 264 L72 264 Z" fill="#7a1f24"/>
+  <path d="M64 248 L590 248 L582 264 L72 264 Z" fill="#2b2b2b"/>
+  <rect x="40" y="205" width="565" height="6" fill="#e7edf3"/>
+  <!-- deck piping -->
+  <g stroke="#cfd8e1" stroke-width="3">
+    <line x1="150" y1="198" x2="560" y2="198"/>
+    <line x1="150" y1="191" x2="560" y2="191"/>
+  </g>
+  <g fill="#cfd8e1">
+    <rect x="200" y="182" width="6" height="23"/>
+    <rect x="270" y="182" width="6" height="23"/>
+    <rect x="340" y="182" width="6" height="23"/>
+    <rect x="410" y="182" width="6" height="23"/>
+    <rect x="480" y="182" width="6" height="23"/>
+  </g>
+  <!-- manifold crane -->
+  <path d="M330 205 V165 L372 148" stroke="#e2b23a" stroke-width="5" fill="none" stroke-linecap="round"/>
+  <!-- catwalk -->
+  <rect x="140" y="176" width="430" height="4" fill="#8ea1b3"/>
+  <!-- forecastle -->
+  <path d="M540 192 L596 192 L605 210 L540 210 Z" fill="#e7edf3"/>
+  <!-- superstructure -->
+  <rect x="60" y="118" width="76" height="92" fill="#f4f6f8"/>
+  <rect x="54" y="112" width="88" height="8" fill="#dfe6ee"/>
+  <g fill="#1d3b57">
+    <rect x="68" y="128" width="60" height="7"/>
+    <rect x="68" y="147" width="60" height="5"/>
+    <rect x="68" y="163" width="60" height="5"/>
+    <rect x="68" y="179" width="60" height="5"/>
+    <rect x="68" y="195" width="60" height="5"/>
+  </g>
+  <rect x="98" y="84" width="22" height="30" fill="#f4f6f8"/>
+  <rect x="98" y="84" width="22" height="8" fill="#1f4f7a"/>
+  <line x1="78" y1="112" x2="78" y2="80" stroke="#556" stroke-width="2"/>
+  <g stroke="#ffffff" stroke-opacity="0.35" stroke-width="2" fill="none">
+    <path d="M60 295 q15 -6 30 0 t30 0"/>
+    <path d="M300 315 q15 -6 30 0 t30 0"/>
+    <path d="M500 290 q15 -6 30 0 t30 0"/>
+  </g>
+</svg>

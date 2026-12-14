@@ -2,9 +2,9 @@
 
 import { Badge, type BadgeTone } from "@/components/ui/badge";
 import { useI18n } from "@/core/i18n/I18nProvider";
-import type { CrewStatus } from "@/domain/types";
+import type { CrewDisplayStatus } from "@/domain/rules/crew";
 
-const tones: Record<CrewStatus | "planned", BadgeTone> = {
+const tones: Record<CrewDisplayStatus, BadgeTone> = {
   onboard: "blue",
   on_leave: "neutral",
   available: "green",
@@ -12,7 +12,7 @@ const tones: Record<CrewStatus | "planned", BadgeTone> = {
   planned: "yellow",
 };
 
-export function StatusBadge({ status }: { status: CrewStatus | "planned" }) {
+export function StatusBadge({ status }: { status: CrewDisplayStatus }) {
   const { t } = useI18n();
   return <Badge tone={tones[status]}>{t(`status.${status}`)}</Badge>;
 }

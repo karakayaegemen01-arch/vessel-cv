@@ -1,49 +1,70 @@
 "use client";
 
-import { Search } from "lucide-react";
+import { Search, X } from "lucide-react";
 import { useMemo, useState } from "react";
 import { ExpiryChip } from "@/components/shared/ExpiryChip";
 import { Loading } from "@/components/shared/Loading";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { StatusBadge } from "@/components/shared/StatusBadge";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { useSession } from "@/core/auth/session";
 import { useRepoQuery } from "@/core/hooks/useRepoQuery";
 import { useI18n } from "@/core/i18n/I18nProvider";
-import type { CrewStatus } from "@/domain/types";
-import { vesselScope } from "@/modules/scope";
+import {
+  crewSailedWith,
+  daysOnLeave,
+  displayStatus,
+  onboardAssignment,
+  plannedAssignment,
+  serviceBucket,
+  serviceMonths,
+  type CrewDisplayStatus,
+  type ServiceBucket,
+} from "@/domain/rules/crew";
+import { formatDate } from "@/lib/utils";
+
+const selectClass = "h-9 rounded-md border bg-card px-3 text-sm";
 
 export function CrewPoolView() {
   const { user } = useSession();
   const { t, locale } = useI18n();
-  const scope = vesselScope(user);
-  const [query, setQuery] = useState("");
-  const [status, setStatus] = useState<CrewStatus | "">("");
+  const isMaster = user?.role === "master";
 
-  const { data } = useRepoQuery(
-    async (r) => {
-      const [crew, ranks, assignments, vessels, documents] = await Promise.all([
-        r.crew.list({ vesselId: scope }),
-        r.reference.listRanks(),
-        r.assignments.list(),
-        r.vessels.list(),
-        r.documents.list(),
-      ]);
-      return { crew, ranks, assignments, vessels, documents };
-    },
-    [scope],
-  );
+  const [query, setQuery] = useState("");
+  const [rankId, setRankId] = useState("");
+  const [status, setStatus] = useState<CrewDisplayStatus | "">("");
+  const [service, setService] = useState<ServiceBucket | "">("");
+  const [regular, setRegular] = useState<"" | "yes" | "no">("");
+
+  const { data } = useRepoQuery(async (r) => {
+    const [crew, ranks, assignments, vessels, documents] = await Promise.all([
+      r.crew.list(),
+      r.reference.listRanks(),
+      r.assignments.list(),
+      r.vessels.list(),
+      r.documents.list(),
+    ]);
+    return { crew, ranks, assignments, vessels, documents };
+  }, []);
+
+  // Kaptan yalnızca kendisiyle aynı gemide, aynı dönemde çalışmış personeli görür
+  const visibleCrew = useMemo(() => {
+    if (!data) return [];
+    if (!isMaster) return data.crew;
+    const ids = crewSailedWith(user?.crewMemberId ?? "", data.assignments);
+    return data.crew.filter((c) => ids.has(c.id));
+  }, [data, isMaster, user]);
 
   const rows = useMemo(() => {
     if (!data) return [];
     const rankById = new Map(data.ranks.map((r) => [r.id, r]));
     const vesselById = new Map(data.vessels.map((v) => [v.id, v]));
     const q = query.trim().toLocaleLowerCase(locale);
-    return data.crew
-      .filter((c) => !status || c.status === status)
-      .filter((c) => !q || `${c.firstName} ${c.lastName} ${c.crewNo}`.toLocaleLowerCase(locale).includes(q))
+    return visibleCrew
       .map((c) => {
-        const assignment = data.assignments.find((a) => a.crewId === c.id && (a.status === "onboard" || a.status === "planned"));
+        const months = serviceMonths(c);
         const nearestExpiry = data.documents
           .filter((d) => d.crewId === c.id && d.expiresAt)
           .map((d) => d.expiresAt as string)
@@ -51,22 +72,45 @@ export function CrewPoolView() {
         return {
           crew: c,
           rank: rankById.get(c.rankId),
-          vessel: assignment ? vesselById.get(assignment.vesselId) : undefined,
-          planned: assignment?.status === "planned",
+          status: displayStatus(c, data.assignments),
+          onboard: onboardAssignment(c.id, data.assignments),
+          planned: plannedAssignment(c.id, data.assignments),
+          leaveDays: daysOnLeave(c.id, data.assignments),
+          months,
           nearestExpiry: nearestExpiry ?? null,
+          vesselName: (id: string) => vesselById.get(id)?.name ?? "",
         };
       })
+      .filter((r) => !q || `${r.crew.firstName} ${r.crew.lastName} ${r.crew.crewNo}`.toLocaleLowerCase(locale).includes(q))
+      .filter((r) => !rankId || r.crew.rankId === rankId)
+      .filter((r) => !status || r.status === status)
+      .filter((r) => !service || serviceBucket(r.months) === service)
+      .filter((r) => !regular || (regular === "yes") === r.crew.isRegular)
       .sort((a, b) => (a.rank?.sortOrder ?? 99) - (b.rank?.sortOrder ?? 99));
-  }, [data, query, status, locale]);
+  }, [data, visibleCrew, query, rankId, status, service, regular, locale]);
 
   if (!data) return <Loading />;
 
+  const hasFilter = query || rankId || status || service || regular;
+  const clear = () => {
+    setQuery("");
+    setRankId("");
+    setStatus("");
+    setService("");
+    setRegular("");
+  };
+  const formatService = (m: number) =>
+    m >= 12 ? t("crew.serviceYM", { y: Math.floor(m / 12), m: m % 12 }) : t("crew.serviceM", { m });
+
   return (
     <>
-      <PageHeader title={t("crew.title")} subtitle={t("crew.subtitle", { n: rows.length })} />
+      <PageHeader
+        title={t("crew.title")}
+        subtitle={isMaster ? t("crew.subtitleMaster", { n: visibleCrew.length }) : t("crew.subtitle", { n: visibleCrew.length })}
+      />
 
       <div className="mb-4 flex flex-wrap gap-2">
-        <label className="relative min-w-[220px] flex-1">
+        <label className="relative min-w-[200px] flex-1">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <input
             value={query}
@@ -75,18 +119,41 @@ export function CrewPoolView() {
             className="h-9 w-full rounded-md border bg-card pl-9 pr-3 text-sm outline-none focus:ring-2 focus:ring-primary"
           />
         </label>
-        <select
-          value={status}
-          onChange={(e) => setStatus(e.target.value as CrewStatus | "")}
-          className="h-9 rounded-md border bg-card px-3 text-sm"
-        >
+        <select value={rankId} onChange={(e) => setRankId(e.target.value)} className={selectClass}>
+          <option value="">{t("crew.allRanks")}</option>
+          {data.ranks.map((r) => (
+            <option key={r.id} value={r.id}>
+              {r.code} · {r.name[locale]}
+            </option>
+          ))}
+        </select>
+        <select value={status} onChange={(e) => setStatus(e.target.value as CrewDisplayStatus | "")} className={selectClass}>
           <option value="">{t("crew.allStatuses")}</option>
-          {(["onboard", "on_leave", "available"] as const).map((s) => (
+          {(["onboard", "planned", "on_leave", "available"] as const).map((s) => (
             <option key={s} value={s}>
               {t(`status.${s}`)}
             </option>
           ))}
         </select>
+        <select value={service} onChange={(e) => setService(e.target.value as ServiceBucket | "")} className={selectClass}>
+          <option value="">{t("crew.allService")}</option>
+          {(["lt1", "1to3", "3to5", "gt5"] as const).map((b) => (
+            <option key={b} value={b}>
+              {t(`crew.service.${b}`)}
+            </option>
+          ))}
+        </select>
+        <select value={regular} onChange={(e) => setRegular(e.target.value as "" | "yes" | "no")} className={selectClass}>
+          <option value="">{t("crew.allRegular")}</option>
+          <option value="yes">{t("crew.regularOnly")}</option>
+          <option value="no">{t("crew.notRegular")}</option>
+        </select>
+        {hasFilter && (
+          <Button variant="ghost" size="md" onClick={clear}>
+            <X className="h-4 w-4" />
+            {t("crew.clearFilters")}
+          </Button>
+        )}
       </div>
 
       <Card className="overflow-x-auto">
@@ -97,36 +164,51 @@ export function CrewPoolView() {
               <th className="px-4 py-2.5 font-medium">{t("crew.colRank")}</th>
               <th className="px-4 py-2.5 font-medium">{t("crew.colStatus")}</th>
               <th className="px-4 py-2.5 font-medium">{t("crew.colVessel")}</th>
-              <th className="hidden px-4 py-2.5 font-medium md:table-cell">{t("crew.colCity")}</th>
+              <th className="px-4 py-2.5 font-medium">{t("crew.colService")}</th>
+              <th className="hidden px-4 py-2.5 font-medium lg:table-cell">{t("crew.colCity")}</th>
               <th className="px-4 py-2.5 font-medium">{t("crew.colDocs")}</th>
             </tr>
           </thead>
           <tbody className="divide-y">
-            {rows.map(({ crew: c, rank, vessel, planned, nearestExpiry }) => (
-              <tr key={c.id} className="hover:bg-muted/40">
+            {rows.map((r) => (
+              <tr key={r.crew.id} className="hover:bg-muted/40">
                 <td className="px-4 py-3">
-                  <p className="font-medium">
-                    {c.firstName} {c.lastName}
+                  <p className="flex items-center gap-1.5 whitespace-nowrap font-medium">
+                    {r.crew.firstName} {r.crew.lastName}
+                    {r.crew.isRegular && <Badge tone="green">{t("crew.regularBadge")}</Badge>}
                   </p>
-                  <p className="font-mono text-xs text-muted-foreground">{c.crewNo}</p>
+                  <p className="font-mono text-xs text-muted-foreground">{r.crew.crewNo}</p>
                 </td>
                 <td className="px-4 py-3">
-                  <p className="font-medium">{rank?.code}</p>
-                  <p className="text-xs text-muted-foreground">{rank?.name[locale]}</p>
+                  <p className="font-medium">{r.rank?.code}</p>
+                  <p className="text-xs text-muted-foreground">{r.rank?.name[locale]}</p>
                 </td>
                 <td className="px-4 py-3">
-                  <StatusBadge status={planned ? "planned" : c.status} />
+                  <StatusBadge status={r.status} />
                 </td>
-                <td className="whitespace-nowrap px-4 py-3">{vessel?.name ?? "—"}</td>
-                <td className="hidden px-4 py-3 text-muted-foreground md:table-cell">{c.city}</td>
+                <td className="whitespace-nowrap px-4 py-3">
+                  {r.onboard ? (
+                    r.vesselName(r.onboard.vesselId)
+                  ) : r.planned ? (
+                    <span className="text-sm">
+                      {t("crew.joining", { vessel: r.vesselName(r.planned.vesselId), date: formatDate(r.planned.signOnDate, locale) })}
+                    </span>
+                  ) : r.leaveDays !== null ? (
+                    <span className="font-medium text-emerald-700 dark:text-emerald-400">{t("crew.onLeaveDays", { n: r.leaveDays })}</span>
+                  ) : (
+                    <span className="text-muted-foreground">{t("crew.neverSailed")}</span>
+                  )}
+                </td>
+                <td className="whitespace-nowrap px-4 py-3 text-muted-foreground">{formatService(r.months)}</td>
+                <td className="hidden px-4 py-3 text-muted-foreground lg:table-cell">{r.crew.city}</td>
                 <td className="px-4 py-3">
-                  <ExpiryChip expiresAt={nearestExpiry} />
+                  <ExpiryChip expiresAt={r.nearestExpiry} />
                 </td>
               </tr>
             ))}
             {rows.length === 0 && (
               <tr>
-                <td colSpan={6} className="px-4 py-10 text-center text-muted-foreground">
+                <td colSpan={7} className="px-4 py-10 text-center text-muted-foreground">
                   {t("common.noItems")}
                 </td>
               </tr>

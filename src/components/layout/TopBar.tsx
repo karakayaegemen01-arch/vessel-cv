@@ -7,6 +7,7 @@ import { useSession } from "@/core/auth/session";
 import { useI18n } from "@/core/i18n/I18nProvider";
 import { homePathFor } from "@/core/rbac/permissions";
 import { getRepositories } from "@/data/provider";
+import { NotificationBell } from "@/modules/notifications/NotificationBell";
 import { DemoRoleSwitcher } from "./DemoRoleSwitcher";
 import { LanguageToggle } from "./LanguageToggle";
 import { BRAND_ICON as Anchor } from "./nav-config";
@@ -35,6 +36,7 @@ export function TopBar() {
 
       <div className="flex items-center gap-2">
         <DemoRoleSwitcher />
+        {role === "crew" && <NotificationBell />}
         <LanguageToggle />
         <ThemeToggle />
         <Button variant="ghost" size="icon" onClick={resetDemo} title={t("common.resetDemo")} aria-label={t("common.resetDemo")}>

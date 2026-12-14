@@ -2,7 +2,9 @@
 // Faz 1-5: data/mock uygulamaları · Faz 6: data/supabase uygulamaları.
 import type {
   Announcement,
+  AppNotification,
   Assignment,
+  CrewRequest,
   Contact,
   Contract,
   CrewDocument,
@@ -60,6 +62,16 @@ export interface IAnnouncementRepository {
   list(): Promise<Announcement[]>;
 }
 
+export interface IRequestRepository {
+  list(filter?: { crewId?: string; status?: CrewRequest["status"] }): Promise<CrewRequest[]>;
+}
+
+export interface INotificationRepository {
+  listForUser(userId: string): Promise<AppNotification[]>;
+  markRead(id: string): Promise<void>;
+  markAllRead(userId: string): Promise<void>;
+}
+
 export interface Repositories {
   users: IUserRepository;
   crew: ICrewRepository;
@@ -70,6 +82,8 @@ export interface Repositories {
   documents: IDocumentRepository;
   travel: ITravelRepository;
   announcements: IAnnouncementRepository;
+  requests: IRequestRepository;
+  notifications: INotificationRepository;
   /** Demo verisini ilk haline döndürür (yalnızca mock) */
   resetDemoData(): Promise<void>;
 }

@@ -2,7 +2,9 @@
 // böylece 90/60/30 gün radarı her zaman anlamlı sonuç verir.
 import type {
   Announcement,
+  AppNotification,
   Assignment,
+  CrewRequest,
   Contact,
   Contract,
   CrewDocument,
@@ -27,6 +29,8 @@ export interface SeedData {
   tickets: FlightTicket[];
   contacts: Contact[];
   announcements: Announcement[];
+  requests: CrewRequest[];
+  notifications: AppNotification[];
 }
 
 function day(offset: number) {
@@ -63,6 +67,7 @@ const vessels: Vessel[] = [
     dwt: 63500,
     builtYear: 2015,
     superintendentId: "ct-supt-1",
+    imageUrl: "/vessels/bulk-carrier.svg",
   },
   {
     id: "v-ege",
@@ -73,6 +78,7 @@ const vessels: Vessel[] = [
     dwt: 19990,
     builtYear: 2017,
     superintendentId: "ct-supt-2",
+    imageUrl: "/vessels/chemical-tanker.svg",
   },
 ];
 
@@ -98,23 +104,25 @@ type CrewSeed = {
   months?: number; // kontrat süresi
   city: string;
   docExpiry: [number, number, number, number]; // pasaport, cüzdan, STCW, sağlık
+  joinedDaysAgo: number; // şirkete giriş (gün önce)
+  regular: boolean; // düzenli personel
 };
 
 const crewSeed: CrewSeed[] = [
-  { id: "c01", first: "Ahmet", last: "Yılmaz", rank: "r-mstr", status: "onboard", vessel: "v-anadolu", signOn: -95, months: 4, city: "İstanbul", docExpiry: [1400, 1100, 800, 150] },
-  { id: "c02", first: "Serkan", last: "Aydın", rank: "r-co", status: "onboard", vessel: "v-anadolu", signOn: -60, months: 6, city: "İzmir", docExpiry: [900, 52, 600, 210] },
-  { id: "c03", first: "Emre", last: "Kaya", rank: "r-2o", status: "onboard", vessel: "v-anadolu", signOn: -140, months: 6, city: "Trabzon", docExpiry: [2100, 700, 24, 85] },
-  { id: "c04", first: "Hakan", last: "Çelik", rank: "r-ce", status: "onboard", vessel: "v-anadolu", signOn: -30, months: 4, city: "Mersin", docExpiry: [1200, 980, 1500, 300] },
-  { id: "c05", first: "Burak", last: "Şahin", rank: "r-2e", status: "onboard", vessel: "v-anadolu", signOn: -75, months: 6, city: "Samsun", docExpiry: [-6, 400, 700, 160] },
-  { id: "c06", first: "Mehmet", last: "Öztürk", rank: "r-ab", status: "onboard", vessel: "v-anadolu", signOn: -120, months: 6, city: "Rize", docExpiry: [1600, 1300, 900, 40] },
-  { id: "c07", first: "Ali", last: "Koç", rank: "r-olr", status: "onboard", vessel: "v-anadolu", signOn: -20, months: 8, city: "Antalya", docExpiry: [1700, 1500, 1100, 330] },
-  { id: "c08", first: "Murat", last: "Demir", rank: "r-mstr", status: "onboard", vessel: "v-ege", signOn: -110, months: 4, city: "İstanbul", docExpiry: [1000, 640, 75, 200] },
-  { id: "c09", first: "Cem", last: "Arslan", rank: "r-co", status: "onboard", vessel: "v-ege", signOn: -45, months: 4, city: "Kocaeli", docExpiry: [1300, 900, 1000, 18] },
-  { id: "c10", first: "Okan", last: "Polat", rank: "r-ce", status: "onboard", vessel: "v-ege", signOn: -100, months: 4, city: "Bursa", docExpiry: [500, 58, 640, 230] },
-  { id: "c11", first: "Yusuf", last: "Doğan", rank: "r-ab", status: "onboard", vessel: "v-ege", signOn: -10, months: 8, city: "Ordu", docExpiry: [1900, 1200, 1300, 340] },
-  { id: "c12", first: "Hasan", last: "Kurt", rank: "r-cook", status: "onboard", vessel: "v-ege", signOn: -150, months: 6, city: "Giresun", docExpiry: [800, 700, 500, 70] },
-  { id: "c13", first: "Kerem", last: "Yıldız", rank: "r-2e", status: "on_leave", city: "İzmir", docExpiry: [1100, 870, 950, 260] },
-  { id: "c14", first: "Deniz", last: "Aksoy", rank: "r-3o", status: "available", city: "Çanakkale", docExpiry: [2400, 1800, 1700, 120] },
+  { id: "c01", first: "Ahmet", last: "Yılmaz", rank: "r-mstr", status: "onboard", vessel: "v-anadolu", signOn: -95, months: 4, city: "İstanbul", docExpiry: [1400, 1100, 800, 150], joinedDaysAgo: 4100, regular: true },
+  { id: "c02", first: "Serkan", last: "Aydın", rank: "r-co", status: "onboard", vessel: "v-anadolu", signOn: -60, months: 6, city: "İzmir", docExpiry: [900, 52, 600, 210], joinedDaysAgo: 1500, regular: true },
+  { id: "c03", first: "Emre", last: "Kaya", rank: "r-2o", status: "onboard", vessel: "v-anadolu", signOn: -140, months: 6, city: "Trabzon", docExpiry: [2100, 700, 24, 85], joinedDaysAgo: 980, regular: true },
+  { id: "c04", first: "Hakan", last: "Çelik", rank: "r-ce", status: "onboard", vessel: "v-anadolu", signOn: -30, months: 4, city: "Mersin", docExpiry: [1200, 980, 1500, 300], joinedDaysAgo: 2900, regular: true },
+  { id: "c05", first: "Burak", last: "Şahin", rank: "r-2e", status: "onboard", vessel: "v-anadolu", signOn: -75, months: 6, city: "Samsun", docExpiry: [-6, 400, 700, 160], joinedDaysAgo: 620, regular: false },
+  { id: "c06", first: "Mehmet", last: "Öztürk", rank: "r-ab", status: "onboard", vessel: "v-anadolu", signOn: -120, months: 6, city: "Rize", docExpiry: [1600, 1300, 900, 40], joinedDaysAgo: 1900, regular: true },
+  { id: "c07", first: "Ali", last: "Koç", rank: "r-olr", status: "onboard", vessel: "v-anadolu", signOn: -20, months: 8, city: "Antalya", docExpiry: [1700, 1500, 1100, 330], joinedDaysAgo: 150, regular: false },
+  { id: "c08", first: "Murat", last: "Demir", rank: "r-mstr", status: "onboard", vessel: "v-ege", signOn: -110, months: 4, city: "İstanbul", docExpiry: [1000, 640, 75, 200], joinedDaysAgo: 3600, regular: true },
+  { id: "c09", first: "Cem", last: "Arslan", rank: "r-co", status: "onboard", vessel: "v-ege", signOn: -45, months: 4, city: "Kocaeli", docExpiry: [1300, 900, 1000, -3], joinedDaysAgo: 800, regular: false },
+  { id: "c10", first: "Okan", last: "Polat", rank: "r-ce", status: "onboard", vessel: "v-ege", signOn: -100, months: 4, city: "Bursa", docExpiry: [500, 58, 640, 230], joinedDaysAgo: 2300, regular: true },
+  { id: "c11", first: "Yusuf", last: "Doğan", rank: "r-ab", status: "onboard", vessel: "v-ege", signOn: -10, months: 8, city: "Ordu", docExpiry: [1900, 1200, 1300, 340], joinedDaysAgo: 420, regular: false },
+  { id: "c12", first: "Hasan", last: "Kurt", rank: "r-cook", status: "onboard", vessel: "v-ege", signOn: -150, months: 5, city: "Giresun", docExpiry: [800, 700, 500, 70], joinedDaysAgo: 1300, regular: true },
+  { id: "c13", first: "Kerem", last: "Yıldız", rank: "r-ce", status: "on_leave", city: "İzmir", docExpiry: [1100, 870, 950, 260], joinedDaysAgo: 1700, regular: true },
+  { id: "c14", first: "Deniz", last: "Aksoy", rank: "r-3o", status: "available", city: "Çanakkale", docExpiry: [2400, 1800, 1700, 120], joinedDaysAgo: 900, regular: false },
 ];
 
 const crew: CrewMember[] = crewSeed.map((c, i) => ({
@@ -128,6 +136,8 @@ const crew: CrewMember[] = crewSeed.map((c, i) => ({
   status: c.status,
   phone: `+90 53${i % 10} ${String(410 + i * 13).padStart(3, "0")} ${String(20 + i * 3).padStart(2, "0")} ${String(10 + i * 4).padStart(2, "0")}`,
   city: c.city,
+  companyJoinDate: day(-c.joinedDaysAgo),
+  isRegular: c.regular,
 }));
 
 const wageByRank: Record<string, number> = {
@@ -170,20 +180,21 @@ crewSeed.forEach((c) => {
     signOnPort: ports[c.vessel].on,
     plannedSignOffDate: end,
     signOffPort: ports[c.vessel].off,
+    actualSignOffDate: null,
     contractId,
   });
 });
 
-// İzindeki 2/E Kerem Yıldız: MT Ege Pioneer'a planlanmış katılım (eksik 2/E'yi kapatacak)
+// İzindeki C/E Kerem Yıldız: MT Ege Pioneer'a, kontratı biten C/E Okan Polat'ın yerine planlandı
 contracts.push({
   id: "k-c13",
   crewId: "c13",
   vesselId: "v-ege",
-  rankId: "r-2e",
+  rankId: "r-ce",
   startDate: day(12),
-  endDate: day(12 + 152),
-  durationMonths: 5,
-  basicWage: wageByRank["r-2e"],
+  endDate: day(12 + 122),
+  durationMonths: 4,
+  basicWage: wageByRank["r-ce"],
   currency: "USD",
   status: "draft",
 });
@@ -191,13 +202,41 @@ assignments.push({
   id: "a-c13",
   crewId: "c13",
   vesselId: "v-ege",
-  rankId: "r-2e",
+  rankId: "r-ce",
   status: "planned",
   signOnDate: day(12),
   signOnPort: "Rotterdam, NL",
-  plannedSignOffDate: day(12 + 152),
+  plannedSignOffDate: day(12 + 122),
   signOffPort: null,
+  actualSignOffDate: null,
   contractId: "k-c13",
+  relievesAssignmentId: "a-c10",
+});
+
+// Geçmiş (tamamlanmış) görevler: izin süresi ve kaptanın birlikte çalıştığı personel bunlardan hesaplanır
+const history: [string, string, string, number, number][] = [
+  // [personel, gemi, rütbe, katılış (gün), ayrılış (gün)]
+  ["c01", "v-anadolu", "r-mstr", -420, -290],
+  ["c13", "v-anadolu", "r-2e", -410, -260],
+  ["c14", "v-anadolu", "r-3o", -380, -95],
+  ["c13", "v-ege", "r-ce", -230, -48],
+  ["c11", "v-ege", "r-ab", -300, -60],
+  ["c08", "v-ege", "r-mstr", -330, -200],
+];
+history.forEach(([crewId, vesselId, rankId, on, off], i) => {
+  assignments.push({
+    id: `a-h${i + 1}`,
+    crewId,
+    vesselId,
+    rankId,
+    status: "completed",
+    signOnDate: day(on),
+    signOnPort: ports[vesselId].on,
+    plannedSignOffDate: day(off),
+    signOffPort: ports[vesselId].off,
+    actualSignOffDate: day(off),
+    contractId: null,
+  });
 });
 
 const docTemplates: { type: DocumentTypeCode; title: string; authority: string; validYears: number }[] = [
@@ -306,6 +345,114 @@ const announcements: Announcement[] = [
   },
 ];
 
+const requests: CrewRequest[] = [
+  {
+    id: "rq-1",
+    crewId: "c03",
+    type: "sign_off",
+    requestedDate: day(40),
+    note: "Ailevi sebeplerle kontrat bitiminden 2 gün önce Santos'ta ayrılmak istiyorum.",
+    status: "open",
+    createdAt: dateTime(-2, "08:40"),
+  },
+  {
+    id: "rq-2",
+    crewId: "c06",
+    type: "sign_off",
+    requestedDate: day(20),
+    note: "Sağlık raporum yenilenmeli, bir sonraki limanda izne çıkmak istiyorum.",
+    status: "open",
+    createdAt: dateTime(-5, "19:15"),
+  },
+  {
+    id: "rq-3",
+    crewId: "c14",
+    type: "sign_on",
+    requestedDate: day(15),
+    note: "15 gün sonra gemiye katılmaya hazırım.",
+    status: "open",
+    createdAt: dateTime(-1, "11:05"),
+  },
+  {
+    id: "rq-4",
+    crewId: "c11",
+    type: "sign_off",
+    requestedDate: day(-70),
+    note: "Kontrat bitiminde izne çıkış.",
+    status: "approved",
+    createdAt: dateTime(-90, "10:00"),
+    responseNote: "Onaylandı, rölyef planlandı.",
+  },
+];
+
+const notifications: AppNotification[] = [
+  {
+    id: "nt-1",
+    userId: "u-crew",
+    type: "document",
+    title: { tr: "STCW belgenizin süresi doluyor", en: "Your STCW certificate is expiring" },
+    body: {
+      tr: "STCW A-VI/1 Basic Safety Training belgenizin bitişine 30 günden az kaldı. Lütfen yenileme için ofisle iletişime geçin.",
+      en: "Your STCW A-VI/1 Basic Safety Training certificate expires in less than 30 days. Please contact the office for renewal.",
+    },
+    createdAt: dateTime(0, "08:00"),
+    readAt: null,
+    link: "/portal/documents",
+  },
+  {
+    id: "nt-2",
+    userId: "u-crew",
+    type: "flight",
+    title: { tr: "Dönüş uçak biletiniz eklendi", en: "Your return flight ticket was added" },
+    body: {
+      tr: "TK16 GRU → IST uçuşunuz için bilet kesildi (PNR LM4R8Z). Detaylar Görevler ekranında.",
+      en: "Your ticket for TK16 GRU → IST has been issued (PNR LM4R8Z). Details are on the Assignments screen.",
+    },
+    createdAt: dateTime(-1, "16:20"),
+    readAt: null,
+    link: "/portal/assignments",
+  },
+  {
+    id: "nt-3",
+    userId: "u-crew",
+    type: "request",
+    title: { tr: "Sign-Off talebiniz alındı", en: "Your sign-off request was received" },
+    body: {
+      tr: "İzne çıkış talebiniz ofise iletildi. Yanıtlandığında bildirim alacaksınız.",
+      en: "Your sign-off request has been sent to the office. You will be notified when it is answered.",
+    },
+    createdAt: dateTime(-2, "08:41"),
+    readAt: dateTime(-2, "09:00"),
+    link: "/portal/portalRequests",
+  },
+  {
+    id: "nt-4",
+    userId: "u-crew",
+    type: "announcement",
+    title: { tr: "Yeni duyuru: Yeni Crew Portal yayında", en: "New announcement: The new Crew Portal is live" },
+    body: {
+      tr: "Şirket yeni bir duyuru yayınladı.",
+      en: "The company published a new announcement.",
+    },
+    createdAt: dateTime(-1, "09:30"),
+    readAt: dateTime(-1, "12:10"),
+    link: "/portal/home",
+  },
+  {
+    id: "nt-5",
+    userId: "u-crew",
+    type: "contract",
+    title: { tr: "Kontratınızın bitimine 45 günden az kaldı", en: "Less than 45 days left on your contract" },
+    body: {
+      tr: "MV Anadolu Star kontratınız yakında sona eriyor. Ayrılış planınız ofis tarafından hazırlanıyor.",
+      en: "Your MV Anadolu Star contract ends soon. The office is preparing your sign-off plan.",
+    },
+    createdAt: dateTime(-3, "10:00"),
+    readAt: dateTime(-3, "18:45"),
+    link: "/portal/assignments",
+  },
+];
+
 const users: User[] = [
   { id: "u-admin", role: "admin", fullName: "Selin Akın", phone: "+90 532 100 00 01", email: "admin@vesselcv.demo" },
   { id: "u-crewing", role: "crewing", fullName: "Barış Ercan", phone: "+90 532 100 00 02", email: "crewing@vesselcv.demo" },
@@ -327,5 +474,7 @@ export function buildSeed(): SeedData {
     tickets,
     contacts,
     announcements,
+    requests,
+    notifications,
   });
 }

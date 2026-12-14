@@ -1,5 +1,5 @@
 import type { Repositories } from "@/data/contracts/repositories";
-import { delay, getDb, resetDb } from "./mock-store";
+import { delay, getDb, persist, resetDb } from "./mock-store";
 
 export function createMockRepositories(): Repositories {
   return {
@@ -69,6 +69,38 @@ export function createMockRepositories(): Repositories {
             (a, b) => Number(b.pinned) - Number(a.pinned) || b.publishedAt.localeCompare(a.publishedAt),
           ),
         ),
+    },
+    requests: {
+      list: (filter) =>
+        delay(
+          getDb()
+            .requests.filter(
+              (r) => (!filter?.crewId || r.crewId === filter.crewId) && (!filter?.status || r.status === filter.status),
+            )
+            .sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
+        ),
+    },
+    notifications: {
+      listForUser: (userId) =>
+        delay(
+          getDb()
+            .notifications.filter((n) => n.userId === userId)
+            .sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
+        ),
+      markRead: async (id) => {
+        const n = getDb().notifications.find((x) => x.id === id);
+        if (n && !n.readAt) {
+          n.readAt = new Date().toISOString();
+          persist();
+        }
+      },
+      markAllRead: async (userId) => {
+        const now = new Date().toISOString();
+        getDb().notifications.forEach((n) => {
+          if (n.userId === userId && !n.readAt) n.readAt = now;
+        });
+        persist();
+      },
     },
     resetDemoData: async () => {
       resetDb();
