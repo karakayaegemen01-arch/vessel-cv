@@ -64,6 +64,14 @@ export interface CrewMember {
   companyJoinDate: string;
   /** Düzenli (sürekli çalışan) personel mi */
   isRegular: boolean;
+  /** Acil durumda ulaşılacak yakını */
+  nextOfKin: NextOfKin;
+}
+
+export interface NextOfKin {
+  name: string;
+  relation: "spouse" | "mother" | "father" | "sibling";
+  phone: string;
 }
 
 export type AssignmentStatus = "planned" | "onboard" | "completed" | "cancelled";
@@ -83,7 +91,12 @@ export interface Assignment {
   contractId: string | null;
   /** Planlanan görev, gemideki hangi personelin yerine (rölyef) */
   relievesAssignmentId?: string;
+  /** Ofisin planladığı ayrılışın sebebi */
+  signOffReason?: SignOffReason;
+  signOffNote?: string;
 }
+
+export type SignOffReason = "contract_end" | "personal" | "medical" | "company" | "disciplinary" | "other";
 
 export interface Contract {
   id: string;

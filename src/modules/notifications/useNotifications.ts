@@ -2,10 +2,10 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useSession } from "@/core/auth/session";
+import { DATA_CHANGED_EVENT as CHANGE_EVENT } from "@/core/events";
 import { getRepositories } from "@/data/provider";
 import type { AppNotification } from "@/domain/types";
 
-const CHANGE_EVENT = "vessel-cv:notifications-changed";
 
 /** Oturumdaki kullanıcının bildirimleri. Okundu işaretlenince tüm ekranlar (ör. üst bardaki zil) güncellenir. */
 export function useNotifications() {

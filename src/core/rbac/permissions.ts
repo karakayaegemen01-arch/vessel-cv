@@ -4,6 +4,8 @@ import type { Role } from "@/domain/types";
 export type Permission =
   | "dashboard.view"
   | "crew.view"
+  | "crew.sensitive" // maaş, telefon, yakını bilgileri
+  | "crewchange.plan" // ayrılış planlama, rölyef atama
   | "fleet.view"
   | "contracts.manage"
   | "travel.manage"
@@ -25,6 +27,8 @@ const MATRIX: Record<Role, Permission[] | "*"> = {
   crewing: [
     "dashboard.view",
     "crew.view",
+    "crew.sensitive",
+    "crewchange.plan",
     "fleet.view",
     "contracts.manage",
     "travel.manage",

@@ -5,6 +5,7 @@ import type {
   AppNotification,
   Assignment,
   CrewRequest,
+  NextOfKin,
   Contact,
   Contract,
   CrewDocument,
@@ -104,25 +105,26 @@ type CrewSeed = {
   months?: number; // kontrat süresi
   city: string;
   docExpiry: [number, number, number, number]; // pasaport, cüzdan, STCW, sağlık
+  kin: [string, NextOfKin["relation"]];
   joinedDaysAgo: number; // şirkete giriş (gün önce)
   regular: boolean; // düzenli personel
 };
 
 const crewSeed: CrewSeed[] = [
-  { id: "c01", first: "Ahmet", last: "Yılmaz", rank: "r-mstr", status: "onboard", vessel: "v-anadolu", signOn: -95, months: 4, city: "İstanbul", docExpiry: [1400, 1100, 800, 150], joinedDaysAgo: 4100, regular: true },
-  { id: "c02", first: "Serkan", last: "Aydın", rank: "r-co", status: "onboard", vessel: "v-anadolu", signOn: -60, months: 6, city: "İzmir", docExpiry: [900, 52, 600, 210], joinedDaysAgo: 1500, regular: true },
-  { id: "c03", first: "Emre", last: "Kaya", rank: "r-2o", status: "onboard", vessel: "v-anadolu", signOn: -140, months: 6, city: "Trabzon", docExpiry: [2100, 700, 24, 85], joinedDaysAgo: 980, regular: true },
-  { id: "c04", first: "Hakan", last: "Çelik", rank: "r-ce", status: "onboard", vessel: "v-anadolu", signOn: -30, months: 4, city: "Mersin", docExpiry: [1200, 980, 1500, 300], joinedDaysAgo: 2900, regular: true },
-  { id: "c05", first: "Burak", last: "Şahin", rank: "r-2e", status: "onboard", vessel: "v-anadolu", signOn: -75, months: 6, city: "Samsun", docExpiry: [-6, 400, 700, 160], joinedDaysAgo: 620, regular: false },
-  { id: "c06", first: "Mehmet", last: "Öztürk", rank: "r-ab", status: "onboard", vessel: "v-anadolu", signOn: -120, months: 6, city: "Rize", docExpiry: [1600, 1300, 900, 40], joinedDaysAgo: 1900, regular: true },
-  { id: "c07", first: "Ali", last: "Koç", rank: "r-olr", status: "onboard", vessel: "v-anadolu", signOn: -20, months: 8, city: "Antalya", docExpiry: [1700, 1500, 1100, 330], joinedDaysAgo: 150, regular: false },
-  { id: "c08", first: "Murat", last: "Demir", rank: "r-mstr", status: "onboard", vessel: "v-ege", signOn: -110, months: 4, city: "İstanbul", docExpiry: [1000, 640, 75, 200], joinedDaysAgo: 3600, regular: true },
-  { id: "c09", first: "Cem", last: "Arslan", rank: "r-co", status: "onboard", vessel: "v-ege", signOn: -45, months: 4, city: "Kocaeli", docExpiry: [1300, 900, 1000, -3], joinedDaysAgo: 800, regular: false },
-  { id: "c10", first: "Okan", last: "Polat", rank: "r-ce", status: "onboard", vessel: "v-ege", signOn: -100, months: 4, city: "Bursa", docExpiry: [500, 58, 640, 230], joinedDaysAgo: 2300, regular: true },
-  { id: "c11", first: "Yusuf", last: "Doğan", rank: "r-ab", status: "onboard", vessel: "v-ege", signOn: -10, months: 8, city: "Ordu", docExpiry: [1900, 1200, 1300, 340], joinedDaysAgo: 420, regular: false },
-  { id: "c12", first: "Hasan", last: "Kurt", rank: "r-cook", status: "onboard", vessel: "v-ege", signOn: -150, months: 5, city: "Giresun", docExpiry: [800, 700, 500, 70], joinedDaysAgo: 1300, regular: true },
-  { id: "c13", first: "Kerem", last: "Yıldız", rank: "r-ce", status: "on_leave", city: "İzmir", docExpiry: [1100, 870, 950, 260], joinedDaysAgo: 1700, regular: true },
-  { id: "c14", first: "Deniz", last: "Aksoy", rank: "r-3o", status: "available", city: "Çanakkale", docExpiry: [2400, 1800, 1700, 120], joinedDaysAgo: 900, regular: false },
+  { id: "c01", first: "Ahmet", last: "Yılmaz", rank: "r-mstr", status: "onboard", vessel: "v-anadolu", signOn: -95, months: 4, city: "İstanbul", docExpiry: [1400, 1100, 800, 150], joinedDaysAgo: 4100, regular: true, kin: ["Ayşe Yılmaz", "spouse"] },
+  { id: "c02", first: "Serkan", last: "Aydın", rank: "r-co", status: "onboard", vessel: "v-anadolu", signOn: -60, months: 6, city: "İzmir", docExpiry: [900, 52, 600, 210], joinedDaysAgo: 1500, regular: true, kin: ["Elif Aydın", "spouse"] },
+  { id: "c03", first: "Emre", last: "Kaya", rank: "r-2o", status: "onboard", vessel: "v-anadolu", signOn: -140, months: 6, city: "Trabzon", docExpiry: [2100, 700, 24, 85], joinedDaysAgo: 980, regular: true, kin: ["Fatma Kaya", "mother"] },
+  { id: "c04", first: "Hakan", last: "Çelik", rank: "r-ce", status: "onboard", vessel: "v-anadolu", signOn: -30, months: 4, city: "Mersin", docExpiry: [1200, 980, 1500, 300], joinedDaysAgo: 2900, regular: true, kin: ["Zeynep Çelik", "spouse"] },
+  { id: "c05", first: "Burak", last: "Şahin", rank: "r-2e", status: "onboard", vessel: "v-anadolu", signOn: -75, months: 6, city: "Samsun", docExpiry: [-6, 400, 700, 160], joinedDaysAgo: 620, regular: false, kin: ["Hüseyin Şahin", "father"] },
+  { id: "c06", first: "Mehmet", last: "Öztürk", rank: "r-ab", status: "onboard", vessel: "v-anadolu", signOn: -120, months: 6, city: "Rize", docExpiry: [1600, 1300, 900, 40], joinedDaysAgo: 1900, regular: true, kin: ["Hatice Öztürk", "spouse"] },
+  { id: "c07", first: "Ali", last: "Koç", rank: "r-olr", status: "onboard", vessel: "v-anadolu", signOn: -20, months: 8, city: "Antalya", docExpiry: [1700, 1500, 1100, 330], joinedDaysAgo: 150, regular: false, kin: ["Emine Koç", "mother"] },
+  { id: "c08", first: "Murat", last: "Demir", rank: "r-mstr", status: "onboard", vessel: "v-ege", signOn: -110, months: 4, city: "İstanbul", docExpiry: [1000, 640, 75, 200], joinedDaysAgo: 3600, regular: true, kin: ["Gülay Demir", "spouse"] },
+  { id: "c09", first: "Cem", last: "Arslan", rank: "r-co", status: "onboard", vessel: "v-ege", signOn: -45, months: 4, city: "Kocaeli", docExpiry: [1300, 900, 1000, -3], joinedDaysAgo: 800, regular: false, kin: ["Merve Arslan", "spouse"] },
+  { id: "c10", first: "Okan", last: "Polat", rank: "r-ce", status: "onboard", vessel: "v-ege", signOn: -100, months: 4, city: "Bursa", docExpiry: [500, 58, 640, 230], joinedDaysAgo: 2300, regular: true, kin: ["Sevgi Polat", "spouse"] },
+  { id: "c11", first: "Yusuf", last: "Doğan", rank: "r-ab", status: "onboard", vessel: "v-ege", signOn: -10, months: 8, city: "Ordu", docExpiry: [1900, 1200, 1300, 340], joinedDaysAgo: 420, regular: false, kin: ["İbrahim Doğan", "father"] },
+  { id: "c12", first: "Hasan", last: "Kurt", rank: "r-cook", status: "onboard", vessel: "v-ege", signOn: -150, months: 5, city: "Giresun", docExpiry: [800, 700, 500, 70], joinedDaysAgo: 1300, regular: true, kin: ["Nuray Kurt", "spouse"] },
+  { id: "c13", first: "Kerem", last: "Yıldız", rank: "r-ce", status: "on_leave", city: "İzmir", docExpiry: [1100, 870, 950, 260], joinedDaysAgo: 1700, regular: true, kin: ["Burcu Yıldız", "spouse"] },
+  { id: "c14", first: "Deniz", last: "Aksoy", rank: "r-3o", status: "available", city: "Çanakkale", docExpiry: [2400, 1800, 1700, 120], joinedDaysAgo: 900, regular: false, kin: ["Ceren Aksoy", "sibling"] },
 ];
 
 const crew: CrewMember[] = crewSeed.map((c, i) => ({
@@ -138,6 +140,11 @@ const crew: CrewMember[] = crewSeed.map((c, i) => ({
   city: c.city,
   companyJoinDate: day(-c.joinedDaysAgo),
   isRegular: c.regular,
+  nextOfKin: {
+    name: c.kin[0],
+    relation: c.kin[1],
+    phone: `+90 54${(i + 3) % 10} ${String(620 + i * 17).padStart(3, "0")} ${String(30 + i * 2).padStart(2, "0")} ${String(15 + i * 5).padStart(2, "0")}`,
+  },
 }));
 
 const wageByRank: Record<string, number> = {
@@ -459,6 +466,89 @@ const users: User[] = [
   { id: "u-master", role: "master", fullName: "Kpt. Ahmet Yılmaz", phone: crew[0].phone, crewMemberId: "c01", vesselId: "v-anadolu" },
   { id: "u-crew", role: "crew", fullName: "Emre Kaya", phone: crew[2].phone, crewMemberId: "c03" },
 ];
+
+// Ofisin açtığı diğer personel portal hesapları (bildirimler bu hesaplara gider)
+crew
+  .filter((c) => !users.some((u) => u.crewMemberId === c.id))
+  .forEach((c) => {
+    users.push({ id: `u-${c.id}`, role: "crew", fullName: `${c.firstName} ${c.lastName}`, phone: c.phone, crewMemberId: c.id });
+  });
+
+// Ofis ve kaptan bildirimleri
+const officeNotes: Omit<AppNotification, "id" | "userId">[] = [
+  {
+    type: "request",
+    title: { tr: "Yeni Sign-Off talebi: Emre Kaya", en: "New sign-off request: Emre Kaya" },
+    body: { tr: "MV Anadolu Star · 2/O · kontrat bitiminden 2 gün önce ayrılmak istiyor.", en: "MV Anadolu Star · 2/O · wants to sign off 2 days before contract end." },
+    createdAt: dateTime(-2, "08:40"),
+    readAt: null,
+    link: "/office/fleet/v-anadolu",
+  },
+  {
+    type: "request",
+    title: { tr: "Yeni Sign-Off talebi: Mehmet Öztürk", en: "New sign-off request: Mehmet Öztürk" },
+    body: { tr: "MV Anadolu Star · AB · sağlık raporu yenilemesi için izne çıkmak istiyor.", en: "MV Anadolu Star · AB · wants leave to renew his medical certificate." },
+    createdAt: dateTime(-5, "19:15"),
+    readAt: null,
+    link: "/office/fleet/v-anadolu",
+  },
+  {
+    type: "request",
+    title: { tr: "Sign-On talebi: Deniz Aksoy", en: "Sign-on request: Deniz Aksoy" },
+    body: { tr: "3/O · 15 gün sonra gemiye katılmaya hazır.", en: "3/O · ready to join in 15 days." },
+    createdAt: dateTime(-1, "11:05"),
+    readAt: null,
+    link: "/office/crew",
+  },
+  {
+    type: "document",
+    title: { tr: "Süresi dolan belge: Cem Arslan", en: "Expired document: Cem Arslan" },
+    body: { tr: "MT Ege Pioneer · C/O · sağlık raporunun süresi doldu.", en: "MT Ege Pioneer · C/O · medical certificate has expired." },
+    createdAt: dateTime(-3, "07:00"),
+    readAt: null,
+    link: "/office/fleet/v-ege",
+  },
+  {
+    type: "document",
+    title: { tr: "Süresi dolan belge: Burak Şahin", en: "Expired document: Burak Şahin" },
+    body: { tr: "MV Anadolu Star · 2/E · pasaportunun süresi doldu.", en: "MV Anadolu Star · 2/E · passport has expired." },
+    createdAt: dateTime(-6, "07:00"),
+    readAt: dateTime(-6, "09:30"),
+    link: "/office/fleet/v-anadolu",
+  },
+];
+
+const masterNotes: Omit<AppNotification, "id" | "userId">[] = [
+  {
+    type: "request",
+    title: { tr: "Emre Kaya izin talebi oluşturdu", en: "Emre Kaya created a sign-off request" },
+    body: { tr: "2/O Emre Kaya, kontrat bitiminden 2 gün önce Santos'ta ayrılmak istiyor.", en: "2/O Emre Kaya wants to sign off in Santos 2 days before contract end." },
+    createdAt: dateTime(-2, "08:45"),
+    readAt: null,
+    link: "/office/crew",
+  },
+  {
+    type: "document",
+    title: { tr: "Gemide süresi dolan belge", en: "Expired document on board" },
+    body: { tr: "2/E Burak Şahin'in pasaportunun süresi doldu.", en: "2/E Burak Şahin's passport has expired." },
+    createdAt: dateTime(-6, "07:00"),
+    readAt: null,
+    link: "/office/dashboard",
+  },
+  {
+    type: "contract",
+    title: { tr: "Kontratınızın bitimine 30 günden az kaldı", en: "Less than 30 days left on your contract" },
+    body: { tr: "MV Anadolu Star kontratınız yakında sona eriyor. Ofis rölyef planlamasını yapıyor.", en: "Your MV Anadolu Star contract ends soon. The office is planning your relief." },
+    createdAt: dateTime(-4, "10:00"),
+    readAt: dateTime(-4, "12:00"),
+    link: "/office/dashboard",
+  },
+];
+
+["u-admin", "u-crewing"].forEach((userId) =>
+  officeNotes.forEach((n, i) => notifications.push({ ...n, id: `nt-${userId}-${i + 1}`, userId })),
+);
+masterNotes.forEach((n, i) => notifications.push({ ...n, id: `nt-u-master-${i + 1}`, userId: "u-master" }));
 
 export function buildSeed(): SeedData {
   // Her çağrıda taze kopya: bellekteki değişiklikler seed'i bozmasın

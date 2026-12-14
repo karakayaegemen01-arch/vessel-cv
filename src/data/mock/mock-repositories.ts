@@ -1,4 +1,8 @@
 import type { Repositories } from "@/data/contracts/repositories";
+
+function newId(prefix: string) {
+  return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
+}
 import { delay, getDb, persist, resetDb } from "./mock-store";
 
 export function createMockRepositories(): Repositories {
@@ -43,6 +47,19 @@ export function createMockRepositories(): Repositories {
               (!filter?.vesselId || a.vesselId === filter.vesselId),
           ),
         ),
+      create: async (input) => {
+        const assignment = { ...input, id: newId("a") };
+        getDb().assignments.push(assignment);
+        persist();
+        return delay(assignment);
+      },
+      update: async (id, patch) => {
+        const a = getDb().assignments.find((x) => x.id === id);
+        if (!a) throw new Error(`Assignment ${id} not found`);
+        Object.assign(a, patch);
+        persist();
+        return delay(a);
+      },
     },
     contracts: {
       list: (filter) =>
@@ -79,6 +96,13 @@ export function createMockRepositories(): Repositories {
             )
             .sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
         ),
+      update: async (id, patch) => {
+        const r = getDb().requests.find((x) => x.id === id);
+        if (r) {
+          Object.assign(r, patch);
+          persist();
+        }
+      },
     },
     notifications: {
       listForUser: (userId) =>
@@ -99,6 +123,10 @@ export function createMockRepositories(): Repositories {
         getDb().notifications.forEach((n) => {
           if (n.userId === userId && !n.readAt) n.readAt = now;
         });
+        persist();
+      },
+      create: async (input) => {
+        getDb().notifications.push({ ...input, id: newId("nt"), createdAt: new Date().toISOString(), readAt: null });
         persist();
       },
     },

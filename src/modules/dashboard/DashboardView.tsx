@@ -15,6 +15,7 @@ import { reliefNeeded } from "@/domain/rules/crew";
 import { isOnRadar } from "@/domain/rules/expiry";
 import { daysUntil, formatDate } from "@/lib/utils";
 import { vesselScope } from "@/modules/scope";
+import { CrewChangeProgram } from "./CrewChangeProgram";
 
 function Kpi({ icon, label, value, tone }: { icon: ReactNode; label: string; value: number; tone: string }) {
   return (
@@ -100,6 +101,8 @@ export function DashboardView() {
       </div>
 
       <div className="grid gap-4 xl:grid-cols-2">
+        {!scope && <CrewChangeProgram assignments={data.assignments} crew={data.crew} ranks={data.ranks} vessels={data.vessels} />}
+
         <Card>
           <CardHeader className="flex-col items-start gap-0.5">
             <CardTitle>

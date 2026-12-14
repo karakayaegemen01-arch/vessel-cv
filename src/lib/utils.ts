@@ -33,3 +33,17 @@ export function daysUntil(iso: string) {
   const target = new Date(iso + "T00:00:00");
   return Math.round((target.getTime() - today.getTime()) / 86_400_000);
 }
+
+export function formatMoney(amount: number, currency: string, locale: "tr" | "en") {
+  return new Intl.NumberFormat(locale === "tr" ? "tr-TR" : "en-GB", {
+    style: "currency",
+    currency,
+    maximumFractionDigits: 0,
+  }).format(amount);
+}
+
+/** Bugünün tarihi (YYYY-MM-DD, yerel saat) */
+export function todayIso() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}

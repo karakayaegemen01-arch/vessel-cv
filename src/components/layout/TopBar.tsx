@@ -36,7 +36,7 @@ export function TopBar() {
 
       <div className="flex items-center gap-2">
         <DemoRoleSwitcher />
-        {role === "crew" && <NotificationBell />}
+        <NotificationBell />
         <LanguageToggle />
         <ThemeToggle />
         <Button variant="ghost" size="icon" onClick={resetDemo} title={t("common.resetDemo")} aria-label={t("common.resetDemo")}>

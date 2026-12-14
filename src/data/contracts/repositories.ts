@@ -44,6 +44,8 @@ export interface IReferenceRepository {
 
 export interface IAssignmentRepository {
   list(filter?: { crewId?: string; vesselId?: string }): Promise<Assignment[]>;
+  create(assignment: Omit<Assignment, "id">): Promise<Assignment>;
+  update(id: string, patch: Partial<Omit<Assignment, "id">>): Promise<Assignment>;
 }
 
 export interface IContractRepository {
@@ -64,12 +66,14 @@ export interface IAnnouncementRepository {
 
 export interface IRequestRepository {
   list(filter?: { crewId?: string; status?: CrewRequest["status"] }): Promise<CrewRequest[]>;
+  update(id: string, patch: Partial<Omit<CrewRequest, "id">>): Promise<void>;
 }
 
 export interface INotificationRepository {
   listForUser(userId: string): Promise<AppNotification[]>;
   markRead(id: string): Promise<void>;
   markAllRead(userId: string): Promise<void>;
+  create(notification: Omit<AppNotification, "id" | "createdAt" | "readAt">): Promise<void>;
 }
 
 export interface Repositories {

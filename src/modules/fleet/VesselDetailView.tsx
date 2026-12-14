@@ -9,15 +9,18 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { useI18n } from "@/core/i18n/I18nProvider";
 import { crewAlerts, daysOnboard } from "@/domain/rules/crew";
-import type { Assignment } from "@/domain/types";
-import { formatDate } from "@/lib/utils";
+import { formatDate, formatMoney } from "@/lib/utils";
+import { useSession } from "@/core/auth/session";
+import { can } from "@/core/rbac/permissions";
 import { CrewDetailDialog } from "./CrewDetailDialog";
 import { useFleetData } from "./useFleetData";
 
 export function VesselDetailView({ vesselId }: { vesselId: string }) {
   const { t, locale } = useI18n();
   const { data } = useFleetData();
-  const [selected, setSelected] = useState<Assignment | null>(null);
+  const { role } = useSession();
+  const showSensitive = can(role, "crew.sensitive");
+  const [selectedId, setSelectedId] = useState<string | null>(null);
 
   if (!data) return <Loading />;
   const vessel = data.vessels.find((v) => v.id === vesselId);
@@ -93,6 +96,8 @@ export function VesselDetailView({ vesselId }: { vesselId: string }) {
               <th className="px-4 py-2.5 font-medium">{t("fleet.colSignOn")}</th>
               <th className="px-4 py-2.5 font-medium">{t("fleet.colDays")}</th>
               <th className="px-4 py-2.5 font-medium">{t("fleet.colContractEnd")}</th>
+              {showSensitive && <th className="px-4 py-2.5 font-medium">{t("fleet.colWage")}</th>}
+              {showSensitive && <th className="px-4 py-2.5 font-medium">{t("fleet.colPhone")}</th>}
               <th className="px-4 py-2.5 font-medium">{t("fleet.colAlerts")}</th>
             </tr>
           </thead>
@@ -100,12 +105,13 @@ export function VesselDetailView({ vesselId }: { vesselId: string }) {
             {onboard.map((a) => {
               const c = crewById.get(a.crewId);
               const alerts = crewAlerts(a.crewId, a, data);
+              const contract = data.contracts.find((k) => k.id === a.contractId);
               return (
                 <tr
                   key={a.id}
                   tabIndex={0}
-                  onDoubleClick={() => setSelected(a)}
-                  onKeyDown={(e) => e.key === "Enter" && setSelected(a)}
+                  onDoubleClick={() => setSelectedId(a.id)}
+                  onKeyDown={(e) => e.key === "Enter" && setSelectedId(a.id)}
                   className="cursor-pointer hover:bg-muted/40 focus:bg-muted/40 focus:outline-none"
                 >
                   <td className="px-4 py-3 font-medium">{rankById.get(a.rankId)?.code}</td>
@@ -121,6 +127,17 @@ export function VesselDetailView({ vesselId }: { vesselId: string }) {
                     <span className="mr-2 text-xs text-muted-foreground">{formatDate(a.plannedSignOffDate, locale)}</span>
                     <ExpiryChip expiresAt={a.plannedSignOffDate} />
                   </td>
+                  {showSensitive && (
+                    <td className="whitespace-nowrap px-4 py-3 font-medium">{contract ? formatMoney(contract.basicWage, contract.currency, locale) : "—"}</td>
+                  )}
+                  {showSensitive && (
+                    <td className="whitespace-nowrap px-4 py-3">
+                      <span className="block">{c?.phone}</span>
+                      <span className="block text-xs text-muted-foreground">
+                        {t(`fleet.kin.${c?.nextOfKin.relation}`)}: {c?.nextOfKin.phone}
+                      </span>
+                    </td>
+                  )}
                   <td className="px-4 py-3">
                     <div className="flex items-center gap-1.5">
                       {alerts.openRequests.length > 0 && (
@@ -169,7 +186,7 @@ export function VesselDetailView({ vesselId }: { vesselId: string }) {
         </>
       )}
 
-      <CrewDetailDialog assignment={selected} data={data} onClose={() => setSelected(null)} />
+      <CrewDetailDialog assignmentId={selectedId} data={data} onClose={() => setSelectedId(null)} />
     </>
   );
 }
