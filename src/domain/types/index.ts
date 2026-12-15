@@ -1,6 +1,6 @@
 // Faz 1 alan tipleri. Faz 2'de formlar için Zod şemaları eklenecek ve bu tipler şemalardan türetilecek.
 
-export type Role = "admin" | "crewing" | "master" | "crew";
+export type Role = "admin" | "crewing" | "vessel" | "crew";
 export type Locale = "tr" | "en";
 export type LocalizedText = { tr: string; en: string };
 
@@ -24,7 +24,8 @@ export interface User {
   phone: string;
   email?: string;
   crewMemberId?: string;
-  vesselId?: string; // Master rolü için bağlı gemi
+  /** Gemi hesabı (rol "vessel") için bağlı gemi. Gemi hesabı bir kişiye değil gemiye aittir. */
+  vesselId?: string;
   /** SHA-256(userId:şifre) — demo; Faz 6'da Supabase Auth'a geçer */
   passwordHash?: string;
   /** Ofisin verdiği geçici şifre ile ilk girişte şifre değiştirilmeli */
@@ -400,7 +401,7 @@ export interface QmsDocument {
 /** Personel ile ofis arasındaki yazışma (her personel için tek konuşma) */
 export interface Message {
   id: string;
-  /** Konuşmanın sahibi personel */
+  /** Konuşmanın sahibi: personel id'si, gemi hesabı için gemi id'si (örn. "v-anadolu") */
   crewId: string;
   fromUserId: string;
   fromName: string;

@@ -13,7 +13,7 @@ import { useSession } from "@/core/auth/session";
 import { useRepoQuery } from "@/core/hooks/useRepoQuery";
 import { useI18n } from "@/core/i18n/I18nProvider";
 import {
-  crewSailedWith,
+  crewSailedOn,
   daysOnLeave,
   displayStatus,
   onboardAssignment,
@@ -31,7 +31,7 @@ const selectClass = "h-9 rounded-md border bg-card px-3 text-sm";
 export function CrewPoolView() {
   const { user } = useSession();
   const { t, locale } = useI18n();
-  const isMaster = user?.role === "master";
+  const isMaster = user?.role === "vessel";
 
   const [query, setQuery] = useState("");
   const [rankId, setRankId] = useState("");
@@ -52,11 +52,11 @@ export function CrewPoolView() {
     return { crew, ranks, assignments, vessels, documents, contracts };
   }, []);
 
-  // Kaptan yalnızca kendisiyle aynı gemide, aynı dönemde çalışmış personeli görür
+  // Gemi hesabı yalnızca o gemide çalışmış / çalışan / planlanan personeli görür
   const visibleCrew = useMemo(() => {
     if (!data) return [];
     if (!isMaster) return data.crew;
-    const ids = crewSailedWith(user?.crewMemberId ?? "", data.assignments);
+    const ids = crewSailedOn(user?.vesselId ?? "", data.assignments);
     return data.crew.filter((c) => ids.has(c.id));
   }, [data, isMaster, user]);
 

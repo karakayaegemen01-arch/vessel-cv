@@ -6,13 +6,13 @@ export type Permission =
   | "crew.view"
   | "crew.sensitive" // maaş, telefon, yakını bilgileri
   | "crewchange.plan" // ayrılış planlama, rölyef atama
-  | "crewchange.request" // kaptanın ayrılış/değişim talebi
+  | "crewchange.request" // geminin ayrılış/değişim talebi
   | "crew.contact" // personel ve yakını telefonları
   | "fleet.view"
   | "contracts.view"
   | "contracts.manage"
-  | "contracts.sign" // personel imzalı kontratı yükleme: yalnızca kaptan ve personelin kendisi (ofis değil)
-  | "expenses.submit" // masraf girme (kaptan, mürettebat)
+  | "contracts.sign" // personel imzalı kontratı yükleme: yalnızca gemi hesabı ve personelin kendisi (ofis değil)
+  | "expenses.submit" // masraf girme (mürettebat kendi masrafını, gemi hesabı personel adına)
   | "expenses.approve"
   | "travel.manage"
   | "ism.manage"
@@ -20,7 +20,7 @@ export type Permission =
   | "payroll.manage"
   | "appraisals.write"
   | "qms.manage"
-  | "qms.view" // QMS dokümanlarını görme (kaptan: okuyup onaylama)
+  | "qms.view" // QMS dokümanlarını görme (gemi: okuyup onaylama)
   | "announcements.manage"
   | "requests.manage"
   | "inbox.use"
@@ -52,8 +52,9 @@ const MATRIX: Record<Role, Permission[] | "*"> = {
     "inbox.use",
     "reports.export",
   ],
-  // Master yalnızca kendi gemisinin verisini görür (kapsam servis katmanında uygulanır)
-  master: [
+  // Gemi hesabı (eski "Kaptan" rolü): kişiye değil gemiye bağlıdır, yalnızca kendi gemisinin verisini görür.
+  // Kişisel işlemler (kendi masrafı, kendi kontratı, kendi belgeleri) burada yok: kaptan bunları kendi personel hesabından yapar.
+  vessel: [
     "contracts.view",
     "contracts.sign",
     "expenses.submit",

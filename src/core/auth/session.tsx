@@ -11,9 +11,9 @@ import { hashPassword, normalizePhone } from "@/lib/sha256";
 
 const USER_KEY = "vessel-cv:session-user";
 const ROLE_KEY = "vessel-cv:demo-role";
-const ROLES: Role[] = ["admin", "crewing", "master", "crew"];
+const ROLES: Role[] = ["admin", "crewing", "vessel", "crew"];
 /** Rol değiştiricide her rol için kullanılan demo hesabı */
-const DEFAULT_USER: Record<Role, string> = { admin: "u-admin", crewing: "u-crewing", master: "u-master", crew: "u-crew" };
+const DEFAULT_USER: Record<Role, string> = { admin: "u-admin", crewing: "u-crewing", vessel: "u-v-anadolu", crew: "u-crew" };
 
 export type LoginResult = { ok: true; user: User } | { ok: false; error: "not_found" | "wrong_password" | "inactive" };
 

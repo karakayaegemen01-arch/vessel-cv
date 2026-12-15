@@ -1,7 +1,9 @@
 import type { Assignment, User } from "@/domain/types";
 
-/** Kaptanın şu an görevde olduğu gemi. Gemide değilse null (crew list'e erişemez). */
-export function masterOnboardVesselId(user: User | null, assignments: Assignment[]): string | null {
-  if (!user?.crewMemberId) return null;
-  return assignments.find((a) => a.crewId === user.crewMemberId && a.status === "onboard")?.vesselId ?? null;
+/**
+ * Gemi hesabının bağlı olduğu gemi. Gemi hesabı kişiye değil gemiye aittir; kaptan değişse de erişim sürer.
+ * (assignments parametresi eski çağrılarla uyum için duruyor.)
+ */
+export function accountVesselId(user: User | null, _assignments?: Assignment[]): string | null {
+  return user?.role === "vessel" ? (user.vesselId ?? null) : null;
 }

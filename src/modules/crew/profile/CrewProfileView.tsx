@@ -10,7 +10,7 @@ import { Badge } from "@/components/ui/badge";
 import { useSession } from "@/core/auth/session";
 import { useI18n } from "@/core/i18n/I18nProvider";
 import { can } from "@/core/rbac/permissions";
-import { crewSailedWith, displayStatus } from "@/domain/rules/crew";
+import { crewSailedOn, displayStatus } from "@/domain/rules/crew";
 import { cn } from "@/lib/utils";
 import { AddressTab, BankTab, ContractsTab, DocumentsTab, PersonalTab, SeaServiceTab } from "./tabs";
 import { useCrewProfile } from "./useCrewProfile";
@@ -26,7 +26,7 @@ export function CrewProfileView({ crewId }: { crewId: string }) {
   if (!data) return <Loading />;
   const m = data.member;
   if (!m) return <p className="text-sm text-muted-foreground">{t("common.noItems")}</p>;
-  if (role === "master" && !crewSailedWith(user?.crewMemberId ?? "", data.allAssignments).has(m.id)) return <NoAccess />;
+  if (role === "vessel" && !crewSailedOn(user?.vesselId ?? "", data.allAssignments).has(m.id)) return <NoAccess />;
 
   const canEdit = can(role, "contracts.manage");
   const showBank = can(role, "contracts.manage");

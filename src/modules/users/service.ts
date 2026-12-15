@@ -15,7 +15,7 @@ export interface NewCrewInput {
 }
 
 export interface CreateAccountInput {
-  role: Extract<Role, "crew" | "master">;
+  role: Extract<Role, "crew">;
   /** Mevcut personel için hesap */
   crewMemberId?: string;
   /** Ya da havuza yeni personel ekleyip hesap aç */
@@ -63,6 +63,28 @@ export async function createAccount(input: CreateAccountInput): Promise<AccountR
     createdAt: new Date().toISOString(),
   });
   // Hash kullanıcı kimliğine bağlı olduğundan id oluştuktan sonra yazılır
+  await repos.users.update(user.id, { passwordHash: hashPassword(user.id, tempPassword) });
+  notifyDataChanged();
+  return { ok: true, user, tempPassword };
+}
+
+/** Gemi hesabı: kişiye değil gemiye bağlıdır. Giriş geminin telefonu (ör. uydu telefonu) + şifre ile yapılır. */
+export async function createVesselAccount(vesselId: string, phone: string): Promise<AccountResult> {
+  const repos = getRepositories();
+  const users = await repos.users.list();
+  if (users.some((u) => normalizePhone(u.phone) === normalizePhone(phone))) return { ok: false, error: "phone_taken" };
+  const vessel = await repos.vessels.getById(vesselId);
+  if (!vessel) return { ok: false, error: "missing" };
+  const tempPassword = generateTempPassword();
+  const user = await repos.users.create({
+    role: "vessel",
+    fullName: vessel.name,
+    phone: phone.trim(),
+    vesselId,
+    mustChangePassword: true,
+    active: true,
+    createdAt: new Date().toISOString(),
+  });
   await repos.users.update(user.id, { passwordHash: hashPassword(user.id, tempPassword) });
   notifyDataChanged();
   return { ok: true, user, tempPassword };

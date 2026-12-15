@@ -18,7 +18,7 @@ import { can } from "@/core/rbac/permissions";
 import type { Assignment, Contract } from "@/domain/types";
 import { formatDate, formatMoney, todayIso } from "@/lib/utils";
 import { readAttachedFile } from "@/modules/files/fileUtils";
-import { masterOnboardVesselId } from "@/modules/fleet/masterAccess";
+import { accountVesselId } from "@/modules/fleet/masterAccess";
 import { ContractForm } from "./ContractForm";
 import { openContractPdf } from "./pdf";
 import { suggestBaseWage } from "./wage";
@@ -58,8 +58,8 @@ export function ContractsView() {
   if (!data) return <Loading />;
 
   // Kaptan yalnızca bulunduğu geminin kontratlarını görür
-  const masterVessel = role === "master" ? masterOnboardVesselId(user, data.assignments) : null;
-  if (role === "master" && !masterVessel) return <p className="text-sm text-muted-foreground">{t("fleet.masterNotOnboard")}</p>;
+  const masterVessel = role === "vessel" ? accountVesselId(user, data.assignments) : null;
+  if (role === "vessel" && !masterVessel) return <p className="text-sm text-muted-foreground">{t("fleet.masterNotOnboard")}</p>;
 
   const name = (id: string) => {
     const c = data.crew.find((x) => x.id === id);

@@ -236,7 +236,13 @@ function VesselForm({
           <Input type="number" min={0} step="any" required value={f.dwt || ""} onChange={(e) => set("dwt", Number(e.target.value))} />
         </Field>
         <Field label={t("vessels.f.gt")}>
-          <Input type="number" min={0} step="any" value={f.grossTonnage ?? ""} onChange={(e) => set("grossTonnage", e.target.value ? Number(e.target.value) : undefined)} />
+          <Input
+            type="number"
+            min={0}
+            step="any"
+            value={f.grossTonnage ?? ""}
+            onChange={(e) => set("grossTonnage", e.target.value ? Number(e.target.value) : undefined)}
+          />
         </Field>
         <Field label={t("vessels.f.built")}>
           <Input type="number" min={1950} max={2100} required value={f.builtYear} onChange={(e) => set("builtYear", Number(e.target.value))} />

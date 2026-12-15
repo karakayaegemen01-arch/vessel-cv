@@ -90,7 +90,7 @@ export async function assignWithContract(input: AssignInput) {
       link: "/portal/home",
     });
   }
-  const master = users.find((u) => u.role === "master" && u.vesselId === input.vesselId && u.crewMemberId !== input.crewId);
+  const master = users.find((u) => u.role === "vessel" && u.vesselId === input.vesselId && u.crewMemberId !== input.crewId);
   if (master) {
     await repos.notifications.create({
       userId: master.id,
@@ -152,7 +152,7 @@ export async function uploadOfficeSigned(k: Contract, file: AttachedFile, by: st
   const [users, crew, vessels] = await Promise.all([repos.users.list(), repos.crew.getById(k.crewId), repos.vessels.list()]);
   const vessel = vessels.find((v) => v.id === k.vesselId);
   const name = crew ? `${crew.firstName} ${crew.lastName}` : "";
-  const master = users.filter((u) => u.role === "master" && u.vesselId === k.vesselId).map((u) => u.id);
+  const master = users.filter((u) => u.role === "vessel" && u.vesselId === k.vesselId).map((u) => u.id);
   await notifyUsers(
     master,
     { tr: `İmza bekleyen kontrat: ${name}`, en: `Contract awaiting signature: ${name}` },
@@ -167,8 +167,8 @@ export async function uploadOfficeSigned(k: Contract, file: AttachedFile, by: st
     crewUser,
     { tr: "Kontratınız imzaya hazır", en: "Your contract is ready to sign" },
     {
-      tr: `${vessel?.name ?? ""} kontratınız ofis tarafından imzalandı ve kaptana gönderildi.`,
-      en: `Your ${vessel?.name ?? ""} contract was signed by the office and sent to the master.`,
+      tr: `${vessel?.name ?? ""} kontratınız ofis tarafından imzalandı ve gemiye gönderildi.`,
+      en: `Your ${vessel?.name ?? ""} contract was signed by the office and sent to the vessel.`,
     },
     "/portal/home",
   );

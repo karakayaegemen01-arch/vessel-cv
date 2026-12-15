@@ -13,7 +13,7 @@ import { formatDate, formatMoney } from "@/lib/utils";
 import { useSession } from "@/core/auth/session";
 import { can } from "@/core/rbac/permissions";
 import { CrewDetailDialog } from "./CrewDetailDialog";
-import { masterOnboardVesselId } from "./masterAccess";
+import { accountVesselId } from "./masterAccess";
 import { useFleetData } from "./useFleetData";
 
 export function VesselDetailView({ vesselId }: { vesselId: string }) {
@@ -25,7 +25,7 @@ export function VesselDetailView({ vesselId }: { vesselId: string }) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
   if (!data) return <Loading />;
-  if (role === "master" && masterOnboardVesselId(user, data.assignments) !== vesselId) {
+  if (role === "vessel" && accountVesselId(user, data.assignments) !== vesselId) {
     return <p className="rounded-lg border bg-card p-6 text-sm text-muted-foreground">{t("fleet.masterNotOnboard")}</p>;
   }
   const vessel = data.vessels.find((v) => v.id === vesselId);
@@ -41,7 +41,7 @@ export function VesselDetailView({ vesselId }: { vesselId: string }) {
 
   return (
     <>
-      {role !== "master" && (
+      {role !== "vessel" && (
         <Link href="/office/fleet" className="mb-4 inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground">
           <ArrowLeft className="h-4 w-4" />
           {t("fleet.back")}

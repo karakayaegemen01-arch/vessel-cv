@@ -212,12 +212,7 @@ export function createMockRepositories(): Repositories {
     },
     complaints: {
       // Ofis listesi: sahip anahtarı hiç döndürülmez
-      list: () =>
-        delay(
-          [...(getDb().complaints ?? [])]
-            .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
-            .map(({ ownerKey: _ownerKey, ...rest }) => rest),
-        ),
+      list: () => delay([...(getDb().complaints ?? [])].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).map(({ ownerKey: _ownerKey, ...rest }) => rest)),
       listMine: (ownerKey) =>
         delay([...(getDb().complaints ?? [])].filter((c) => c.ownerKey === ownerKey).sort((a, b) => b.createdAt.localeCompare(a.createdAt))),
       findByCode: (code) => delay((getDb().complaints ?? []).find((c) => c.trackingCode === code.trim().toUpperCase()) ?? null),

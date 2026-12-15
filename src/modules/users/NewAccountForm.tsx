@@ -4,25 +4,29 @@ import { useMemo, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Field, Input, Select } from "@/components/ui/field";
 import { useI18n } from "@/core/i18n/I18nProvider";
-import type { CrewMember, Rank, User } from "@/domain/types";
-import { createAccount } from "./service";
+import type { CrewMember, Rank, User, Vessel } from "@/domain/types";
+import { createAccount, createVesselAccount } from "./service";
 
 export function NewAccountForm({
   crew,
   ranks,
   users,
+  vessels,
   onCancel,
   onCreated,
 }: {
   crew: CrewMember[];
   ranks: Rank[];
   users: User[];
+  vessels: Vessel[];
   onCancel: () => void;
   onCreated: (result: { name: string; phone: string; password: string }) => void;
 }) {
   const { t, locale } = useI18n();
   const withoutAccount = useMemo(() => crew.filter((c) => !users.some((u) => u.crewMemberId === c.id)), [crew, users]);
-  const [mode, setMode] = useState<"existing" | "new">(withoutAccount.length ? "existing" : "new");
+  const [mode, setMode] = useState<"existing" | "new" | "vessel">(withoutAccount.length ? "existing" : "new");
+  const vesselsWithoutAccount = vessels.filter((v) => !users.some((u) => u.role === "vessel" && u.vesselId === v.id));
+  const [vesselId, setVesselId] = useState(vesselsWithoutAccount[0]?.id ?? "");
   const [crewId, setCrewId] = useState(withoutAccount[0]?.id ?? "");
   const [phone, setPhone] = useState(withoutAccount[0]?.phone ?? "");
   const [firstName, setFirstName] = useState("");
@@ -33,19 +37,22 @@ export function NewAccountForm({
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
-  const selected = crew.find((c) => c.id === crewId);
-  const role = (mode === "existing" ? selected?.rankId : rankId) === "r-mstr" ? "master" : "crew";
+  // Kaptan dahil herkes normal personel hesabı alır; gemi hesabı ayrıca açılır
+  const role = mode === "vessel" ? "vessel" : "crew";
 
   async function submit(e: FormEvent) {
     e.preventDefault();
     setError("");
     setBusy(true);
-    const res = await createAccount({
-      role,
-      phone,
-      crewMemberId: mode === "existing" ? crewId : undefined,
-      newCrew: mode === "new" ? { firstName, lastName, rankId, birthDate, phone, city } : undefined,
-    });
+    const res =
+      mode === "vessel"
+        ? await createVesselAccount(vesselId, phone)
+        : await createAccount({
+            role: "crew",
+            phone,
+            crewMemberId: mode === "existing" ? crewId : undefined,
+            newCrew: mode === "new" ? { firstName, lastName, rankId, birthDate, phone, city } : undefined,
+          });
     setBusy(false);
     if (!res.ok) return setError(t(`users.errors.${res.error}`));
     onCreated({ name: res.user.fullName, phone: res.user.phone, password: res.tempPassword });
@@ -54,7 +61,7 @@ export function NewAccountForm({
   return (
     <form onSubmit={submit} className="space-y-4">
       <div className="inline-flex rounded-md border p-0.5 text-sm">
-        {(["existing", "new"] as const).map((m) => (
+        {(["existing", "new", "vessel"] as const).map((m) => (
           <button
             key={m}
             type="button"
@@ -66,7 +73,21 @@ export function NewAccountForm({
         ))}
       </div>
 
-      {mode === "existing" ? (
+      {mode === "vessel" ? (
+        vesselsWithoutAccount.length === 0 ? (
+          <p className="text-sm text-muted-foreground">{t("users.allVesselsHaveAccounts")}</p>
+        ) : (
+          <Field label={t("users.pickVessel")} hint={t("users.vesselHint")}>
+            <Select value={vesselId} onChange={(e) => setVesselId(e.target.value)}>
+              {vesselsWithoutAccount.map((v) => (
+                <option key={v.id} value={v.id}>
+                  {v.name}
+                </option>
+              ))}
+            </Select>
+          </Field>
+        )
+      ) : mode === "existing" ? (
         withoutAccount.length === 0 ? (
           <p className="text-sm text-muted-foreground">{t("users.allHaveAccounts")}</p>
         ) : (
@@ -116,13 +137,13 @@ export function NewAccountForm({
         <Input type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+90 5xx xxx xx xx" required />
       </Field>
 
-      <p className="text-xs text-muted-foreground">{t("users.roleAuto", { role: t(`roles.${role}`) })}</p>
+      <p className="text-xs text-muted-foreground">{t("users.roleIs", { role: t(`roles.${role}`) })}</p>
 
       <div className="flex justify-end gap-2">
         <Button type="button" variant="ghost" onClick={onCancel}>
           {t("common.cancel")}
         </Button>
-        <Button type="submit" disabled={busy || (mode === "existing" && !crewId)}>
+        <Button type="submit" disabled={busy || (mode === "existing" && !crewId) || (mode === "vessel" && !vesselId)}>
           {t("users.createButton")}
         </Button>
       </div>

@@ -17,7 +17,7 @@ import { CredentialsCard } from "./CredentialsCard";
 import { NewAccountForm } from "./NewAccountForm";
 import { resetPassword, setActive } from "./service";
 
-const ROLE_TONE: Record<Role, BadgeTone> = { admin: "red", crewing: "orange", master: "blue", crew: "neutral" };
+const ROLE_TONE: Record<Role, BadgeTone> = { admin: "red", crewing: "orange", vessel: "blue", crew: "neutral" };
 
 export function UsersView() {
   const { t, locale } = useI18n();
@@ -28,8 +28,8 @@ export function UsersView() {
   const [roleFilter, setRoleFilter] = useState<Role | "">("");
 
   const { data } = useRepoQuery(async (r) => {
-    const [users, crew, ranks] = await Promise.all([r.users.list(), r.crew.list(), r.reference.listRanks()]);
-    return { users, crew, ranks };
+    const [users, crew, ranks, vessels] = await Promise.all([r.users.list(), r.crew.list(), r.reference.listRanks(), r.vessels.list()]);
+    return { users, crew, ranks, vessels };
   }, []);
   if (!data) return <Loading />;
 
@@ -50,7 +50,7 @@ export function UsersView() {
       />
 
       <div className="mb-3 flex flex-wrap gap-2">
-        {(["", "admin", "crewing", "master", "crew"] as const).map((r) => (
+        {(["", "admin", "crewing", "vessel", "crew"] as const).map((r) => (
           <Button key={r || "all"} size="sm" variant={roleFilter === r ? "default" : "outline"} onClick={() => setRoleFilter(r)}>
             {r ? t(`roles.${r}`) : t("users.allRoles")}
           </Button>
@@ -118,6 +118,7 @@ export function UsersView() {
             crew={data.crew}
             ranks={data.ranks}
             users={data.users}
+            vessels={data.vessels}
             onCancel={() => setCreating(false)}
             onCreated={(c) => {
               setCreating(false);

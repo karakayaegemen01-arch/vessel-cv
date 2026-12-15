@@ -60,7 +60,7 @@ export async function returnIsm(doc: IsmDocument, reason: string) {
   const repos = getRepositories();
   await repos.ism.update(doc.id, { status: "pending", returnNote: reason });
   const users = await repos.users.list();
-  const master = users.find((u) => u.role === "master" && u.vesselId === doc.vesselId);
+  const master = users.find((u) => u.role === "vessel" && u.vesselId === doc.vesselId);
   if (master) {
     await repos.notifications.create({
       userId: master.id,

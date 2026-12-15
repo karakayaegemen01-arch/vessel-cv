@@ -110,23 +110,11 @@ export function reliefNeeded(assignments: Assignment[], withinDays = 15) {
     .sort((a, b) => (a.plannedSignOffDate ?? "").localeCompare(b.plannedSignOffDate ?? ""));
 }
 
-function overlaps(a: Assignment, b: Assignment) {
-  const start = (x: Assignment) => x.signOnDate ?? "9999-12-31";
-  const end = (x: Assignment) => x.actualSignOffDate ?? x.plannedSignOffDate ?? "9999-12-31";
-  return start(a) <= end(b) && start(b) <= end(a);
-}
-
 /**
- * Kaptanın kapsamı: kaptanla aynı gemide, aynı dönemde çalışmış (veya çalışacak) personel.
+ * Gemi hesabının kapsamı: bu gemide çalışmış, çalışan veya katılması planlanan personel.
  */
-export function crewSailedWith(masterCrewId: string, assignments: Assignment[]): Set<string> {
-  const mine = assignments.filter((a) => a.crewId === masterCrewId && a.status !== "cancelled");
-  const ids = new Set<string>([masterCrewId]);
-  for (const other of assignments) {
-    if (other.status === "cancelled") continue;
-    if (mine.some((m) => m.vesselId === other.vesselId && overlaps(m, other))) ids.add(other.crewId);
-  }
-  return ids;
+export function crewSailedOn(vesselId: string, assignments: Assignment[]): Set<string> {
+  return new Set(assignments.filter((a) => a.vesselId === vesselId && a.status !== "cancelled").map((a) => a.crewId));
 }
 
 /** Satırdaki uyarılar: açık talep, süresi dolmuş belge, yerine planlanan personel */

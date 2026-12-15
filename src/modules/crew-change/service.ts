@@ -124,7 +124,7 @@ export async function planSignOff(input: PlanSignOffInput) {
   }
 
   // 5) Geminin kaptanını bilgilendir (ayrılan kaptanın kendisi değilse)
-  const masterUser = users.find((u) => u.role === "master" && u.vesselId === assignment.vesselId);
+  const masterUser = users.find((u) => u.role === "vessel" && u.vesselId === assignment.vesselId);
   if (masterUser && masterUser.crewMemberId !== assignment.crewId) {
     const who = `${leaving?.firstName ?? ""} ${leaving?.lastName ?? ""}`.trim();
     const reliefName = relief ? `${relief.firstName} ${relief.lastName}` : null;
@@ -209,8 +209,8 @@ export async function sendMasterChangeRequest(input: MasterChangeRequestInput) {
       userId: u.id,
       type: "request",
       title: {
-        tr: `Kaptan değişim talebi: ${rank?.code ?? ""} ${who}`,
-        en: `Master's change request: ${rank?.code ?? ""} ${who}`,
+        tr: `Gemi değişim talebi: ${rank?.code ?? ""} ${who}`,
+        en: `Vessel change request: ${rank?.code ?? ""} ${who}`,
       },
       body: {
         tr: `${vessel?.name ?? ""} · istenen ayrılış ${trDate(input.requestedDate, "tr")} · sebep: ${reason.tr}.${noteTr}`,

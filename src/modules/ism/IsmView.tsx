@@ -16,7 +16,7 @@ import type { AttachedFile, IsmDocument, IsmPeriod } from "@/domain/types";
 import { daysUntil, formatDate, formatDateTime, todayIso } from "@/lib/utils";
 import { AttachedFileViewer } from "@/modules/files/AttachedFileViewer";
 import { readAttachedFile } from "@/modules/files/fileUtils";
-import { masterOnboardVesselId } from "@/modules/fleet/masterAccess";
+import { accountVesselId } from "@/modules/fleet/masterAccess";
 import { addIsmForm, isOverdue, returnIsm, reviewIsm, submitIsm } from "./service";
 
 type View = "open" | "overdue" | "submitted" | "reviewed" | "all";
@@ -32,7 +32,7 @@ function statusOf(d: IsmDocument): { key: string; tone: BadgeTone } {
 export function IsmView() {
   const { t, locale } = useI18n();
   const { role, user } = useSession();
-  const isMaster = role === "master";
+  const isMaster = role === "vessel";
   const [view, setView] = useState<View>("open");
   const [vesselFilter, setVesselFilter] = useState("");
   const [submitting, setSubmitting] = useState<IsmDocument | null>(null);
@@ -49,7 +49,7 @@ export function IsmView() {
   }, []);
   if (!data) return <Loading />;
 
-  const masterVessel = isMaster ? masterOnboardVesselId(user, data.assignments) : null;
+  const masterVessel = isMaster ? accountVesselId(user, data.assignments) : null;
   if (isMaster && !masterVessel) return <p className="text-sm text-muted-foreground">{t("fleet.masterNotOnboard")}</p>;
   const scoped = data.docs.filter((d) => (isMaster ? d.vesselId === masterVessel : !vesselFilter || d.vesselId === vesselFilter));
   const rows = scoped

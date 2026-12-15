@@ -45,7 +45,15 @@ function SideNav({ onNavigate }: { onNavigate?: () => void }) {
                       )}
                     >
                       <Icon className="h-4 w-4 shrink-0" />
-                      <span className="truncate">{t(role === "master" && item.key === "fleet" ? "nav.myCrewList" : `nav.${item.key}`)}</span>
+                      <span className="truncate">
+                        {t(
+                          role === "vessel" && item.key === "fleet"
+                            ? "nav.myCrewList"
+                            : role === "vessel" && item.key === "expenses"
+                              ? "nav.crewExpenses"
+                              : `nav.${item.key}`,
+                        )}
+                      </span>
                       {item.phase > CURRENT_PHASE && <span className="ml-auto text-[10px] font-medium text-muted-foreground/70">F{item.phase}</span>}
                     </Link>
                   </li>

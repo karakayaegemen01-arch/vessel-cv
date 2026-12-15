@@ -13,10 +13,10 @@ import { cn, formatDateTime } from "@/lib/utils";
 import { ChatThread } from "./ChatThread";
 import { MessagesView } from "./MessagesView";
 
-/** Ofis gelen kutusu: personel bazında konuşmalar. Kaptan bu sayfada kendi ofis yazışmasını görür. */
+/** Ofis gelen kutusu: personel ve gemi bazında konuşmalar. Gemi hesabı bu sayfada geminin ofis yazışmasını görür. */
 export function InboxView() {
   const { role } = useSession();
-  if (role === "master") return <MessagesView />;
+  if (role === "vessel") return <MessagesView />;
   return <OfficeInbox />;
 }
 
@@ -42,11 +42,13 @@ function OfficeInbox() {
   }, []);
   if (!data) return <Loading />;
 
+  const vesselById = (id: string) => data.vessels.find((v) => v.id === id);
   const name = (id: string) => {
     const c = data.crew.find((x) => x.id === id);
-    return c ? `${c.firstName} ${c.lastName}` : id;
+    return c ? `${c.firstName} ${c.lastName}` : (vesselById(id)?.name ?? id);
   };
   const sub = (id: string) => {
+    if (vesselById(id)) return t("roles.vessel");
     const c = data.crew.find((x) => x.id === id);
     const a = data.assignments.find((x) => x.crewId === id && (x.status === "onboard" || x.status === "planned"));
     return [data.ranks.find((r) => r.id === c?.rankId)?.code, data.vessels.find((v) => v.id === a?.vesselId)?.name].filter(Boolean).join(" · ");
@@ -59,6 +61,7 @@ function OfficeInbox() {
     .filter((c) => !query || name(c.crewId).toLocaleLowerCase("tr").includes(query.toLocaleLowerCase("tr")))
     .sort((a, b) => b.last.createdAt.localeCompare(a.last.createdAt));
   const withoutConversation = data.crew.filter((c) => !data.messages.some((m) => m.crewId === c.id));
+  const vesselsWithoutConversation = data.vessels.filter((v) => !data.messages.some((m) => m.crewId === v.id));
 
   return (
     <>
@@ -71,11 +74,20 @@ function OfficeInbox() {
               <MessageSquarePlus className="h-4 w-4 shrink-0 text-primary" />
               <Select value="" onChange={(e) => e.target.value && setSelected(e.target.value)} aria-label={t("inbox.newChat")}>
                 <option value="">{t("inbox.newChat")}</option>
-                {withoutConversation.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.firstName} {c.lastName}
-                  </option>
-                ))}
+                <optgroup label={t("roles.vessel")}>
+                  {vesselsWithoutConversation.map((v) => (
+                    <option key={v.id} value={v.id}>
+                      {v.name}
+                    </option>
+                  ))}
+                </optgroup>
+                <optgroup label={t("roles.crew")}>
+                  {withoutConversation.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.firstName} {c.lastName}
+                    </option>
+                  ))}
+                </optgroup>
               </Select>
             </div>
           </div>

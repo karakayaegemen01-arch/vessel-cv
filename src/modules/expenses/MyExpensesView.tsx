@@ -14,20 +14,18 @@ import { onboardAssignment, plannedAssignment } from "@/domain/rules/crew";
 import type { AttachedFile } from "@/domain/types";
 import { cn, formatDate, formatMoney } from "@/lib/utils";
 import { AttachedFileViewer } from "@/modules/files/AttachedFileViewer";
-import { masterOnboardVesselId } from "@/modules/fleet/masterAccess";
+import { accountVesselId } from "@/modules/fleet/masterAccess";
 import { ExpenseEntryForm } from "./ExpenseEntryForm";
 import { ExpenseStatusBadge } from "./ExpenseStatusBadge";
 import { deleteOwnExpense } from "./service";
 
-/** Mürettebat (kendi masrafları) ve kaptan (kendisi + gemideki personel) için masraf ekranı */
+/** Mürettebat (kendi masrafları) ve gemi hesabı (gemideki personelin masrafları) için masraf ekranı */
 export function MyExpensesView() {
   const { t, locale } = useI18n();
   const { user, role } = useSession();
-  // self: kendi masrafı · crew: kaptanın gemideki bir personel adına girdiği masraf
+  // self: kendi masrafı (mürettebat) · crew: gemi hesabının bir personel adına girdiği masraf
   const [adding, setAdding] = useState<"self" | "crew" | null>(null);
   const [viewing, setViewing] = useState<AttachedFile | null>(null);
-  // Kaptan için iki bölüm: kendi masrafları ve gemideki personelin masrafları
-  const [tab, setTab] = useState<"mine" | "crew">("mine");
 
   const { data } = useRepoQuery(async (r) => {
     const [crew, assignments, expenses] = await Promise.all([r.crew.list(), r.assignments.list(), r.travel.listExpenses()]);
@@ -35,19 +33,17 @@ export function MyExpensesView() {
   }, []);
   if (!data || !user) return <Loading />;
 
-  const isMaster = role === "master";
-  const vesselId = isMaster ? masterOnboardVesselId(user, data.assignments) : null;
+  const isMaster = role === "vessel";
+  const vesselId = isMaster ? accountVesselId(user, data.assignments) : null;
   const vesselCrewIds = new Set(
     data.assignments.filter((a) => a.vesselId === vesselId && (a.status === "onboard" || a.status === "planned")).map((a) => a.crewId),
   );
-  const selfOptions = data.crew.filter((c) => c.id === user.crewMemberId);
-  const otherCrew = isMaster ? data.crew.filter((c) => vesselCrewIds.has(c.id) && c.id !== user.crewMemberId) : [];
+  // Gemi hesabının kişisel masrafı yoktur: yalnızca gemideki personel adına girer
+  const selfOptions = isMaster ? [] : data.crew.filter((c) => c.id === user.crewMemberId);
+  const otherCrew = isMaster ? data.crew.filter((c) => vesselCrewIds.has(c.id)) : [];
   const crewOptions = adding === "crew" ? otherCrew : selfOptions;
-  const allRows = data.expenses.filter((e) => (isMaster ? vesselCrewIds.has(e.crewId) || e.submittedByUserId === user.id : e.crewId === user.crewMemberId));
-  const mineRows = allRows.filter((e) => e.crewId === user.crewMemberId);
-  const crewRows = allRows.filter((e) => e.crewId !== user.crewMemberId);
-  const rows = isMaster && tab === "crew" ? crewRows : mineRows;
-  const showName = isMaster && tab === "crew";
+  const rows = data.expenses.filter((e) => (isMaster ? vesselCrewIds.has(e.crewId) || e.submittedByUserId === user.id : e.crewId === user.crewMemberId));
+  const showName = isMaster;
   const name = (id: string) => {
     const c = data.crew.find((x) => x.id === id);
     return c ? `${c.firstName} ${c.lastName}` : "";
@@ -59,7 +55,7 @@ export function MyExpensesView() {
   return (
     <>
       <PageHeader
-        title={t("expenses.title")}
+        title={isMaster ? t("nav.crewExpenses") : t("expenses.title")}
         subtitle={isMaster ? t("expenses.subtitleMaster") : t("expenses.subtitleCrew")}
         actions={
           <div className="flex flex-wrap gap-2">
@@ -69,10 +65,12 @@ export function MyExpensesView() {
                 {t("expenses.addForCrew")}
               </Button>
             )}
-            <Button onClick={() => setAdding("self")} disabled={selfOptions.length === 0}>
-              <Plus className="h-4 w-4" />
-              {t("expenses.add")}
-            </Button>
+            {!isMaster && (
+              <Button onClick={() => setAdding("self")} disabled={selfOptions.length === 0}>
+                <Plus className="h-4 w-4" />
+                {t("expenses.add")}
+              </Button>
+            )}
           </div>
         }
       />
@@ -85,38 +83,6 @@ export function MyExpensesView() {
               .map(([c, v]) => formatMoney(v, c, locale))
               .join(" · ")}
           </p>
-        </div>
-      )}
-
-      {isMaster && (
-        <div role="tablist" className="mb-4 inline-flex rounded-lg border bg-card p-1">
-          {(
-            [
-              ["mine", t("expenses.tabMine"), mineRows],
-              ["crew", t("expenses.tabCrew"), crewRows],
-            ] as const
-          ).map(([key, label, list]) => {
-            const pending = list.filter((e) => e.status === "pending").length;
-            return (
-              <button
-                key={key}
-                type="button"
-                role="tab"
-                aria-selected={tab === key}
-                onClick={() => setTab(key)}
-                className={cn(
-                  "flex items-center gap-2 rounded-md px-3 py-1.5 text-sm font-medium",
-                  tab === key ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted",
-                )}
-              >
-                {label}
-                <span className={cn("rounded-full px-1.5 text-xs", tab === key ? "bg-primary-foreground/20" : "bg-muted")}>
-                  {list.length}
-                  {pending > 0 && ` · ${t("expenses.pendingShort", { n: pending })}`}
-                </span>
-              </button>
-            );
-          })}
         </div>
       )}
 
@@ -178,10 +144,7 @@ export function MyExpensesView() {
             defaultCrewId={crewOptions[0]?.id ?? ""}
             assignmentFor={(id) => (plannedAssignment(id, data.assignments) ?? onboardAssignment(id, data.assignments))?.id}
             onCancel={() => setAdding(null)}
-            onDone={() => {
-              setTab(adding === "crew" ? "crew" : "mine");
-              setAdding(null);
-            }}
+            onDone={() => setAdding(null)}
           />
         </Dialog>
       )}

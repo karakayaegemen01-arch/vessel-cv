@@ -901,7 +901,7 @@ const requests: CrewRequest[] = [
     note: "Pasaportunun süresi doldu, limanda vize işlemleri yapılamıyor. Bir sonraki uygun limanda değişimini talep ediyorum.",
     status: "open",
     createdAt: dateTime(-1, "06:30"),
-    requestedByUserId: "u-master",
+    requestedByUserId: "u-v-anadolu",
     masterReason: "other",
   },
 ];
@@ -977,25 +977,18 @@ const notifications: AppNotification[] = [
 const users: User[] = [
   { id: "u-admin", role: "admin", fullName: "Selin Akın", phone: "+90 532 100 00 01", email: "admin@vesselcv.demo" },
   { id: "u-crewing", role: "crewing", fullName: "Barış Ercan", phone: "+90 532 100 00 02", email: "crewing@vesselcv.demo" },
-  { id: "u-master", role: "master", fullName: "Kpt. Ahmet Yılmaz", phone: crew[0].phone, crewMemberId: "c01", vesselId: "v-anadolu" },
   { id: "u-crew", role: "crew", fullName: "Emre Kaya", phone: crew[2].phone, crewMemberId: "c03" },
 ];
 
-// Ofisin açtığı diğer personel portal hesapları (bildirimler bu hesaplara gider).
+// Gemi hesapları: kişiye değil gemiye bağlıdır (kaptan değişse de hesap gemide kalır). Giriş: geminin uydu telefonu + şifre.
+vessels.forEach((v, i) => users.push({ id: `u-${v.id}`, role: "vessel", fullName: v.name, phone: `+870 773 100 00${i + 1}`, vesselId: v.id }));
+
+// Ofisin açtığı diğer personel portal hesapları (kaptanlar dahil: kaptan da normal personel gibi portalı kullanır) (bildirimler bu hesaplara gider).
 // Deniz Aksoy (c14) ve Sinan Güneş (c17) için henüz hesap açılmadı: Kullanıcılar ekranında demo için.
 crew
   .filter((c) => !users.some((u) => u.crewMemberId === c.id) && c.id !== "c14" && c.id !== "c17")
   .forEach((c) => {
-    const isMaster = c.rankId === "r-mstr";
-    const vesselId = crewSeed.find((x) => x.id === c.id)?.vessel;
-    users.push({
-      id: `u-${c.id}`,
-      role: isMaster ? "master" : "crew",
-      fullName: `${isMaster ? "Kpt. " : ""}${c.firstName} ${c.lastName}`,
-      phone: c.phone,
-      crewMemberId: c.id,
-      vesselId: isMaster ? vesselId : undefined,
-    });
+    users.push({ id: `u-${c.id}`, role: "crew", fullName: `${c.firstName} ${c.lastName}`, phone: c.phone, crewMemberId: c.id });
   });
 
 // Demo şifreleri: herkes "Demo1234". Tarık Erdem (c16) ofisin verdiği geçici şifre "Gecici12" ile
@@ -1150,8 +1143,8 @@ const expenses: TravelExpense[] = [
     currency: "TRY",
     note: "Fazla bagaj (ekipman)",
     receipt: { name: "bagaj-fis.jpg", mimeType: "image/jpeg" },
-    submittedByUserId: "u-master",
-    submittedByName: "Kpt. Ahmet Yılmaz",
+    submittedByUserId: "u-v-anadolu",
+    submittedByName: "MV Anadolu Star",
     status: "pending",
     createdAt: dateTime(-2, "09:00"),
   },
@@ -1164,9 +1157,9 @@ const expenses: TravelExpense[] = [
     date: day(-1),
     amount: 145,
     currency: "EUR",
-    note: "Rotterdam otel (kaptan girdi)",
-    submittedByUserId: "u-c08",
-    submittedByName: "Kpt. Murat Demir",
+    note: "Rotterdam otel (gemi girdi)",
+    submittedByUserId: "u-v-ege",
+    submittedByName: "MT Ege Pioneer",
     status: "pending",
     createdAt: dateTime(-1, "18:00"),
   },
@@ -1205,7 +1198,7 @@ const ism: IsmDocument[] = [];
 const officeNotes: Omit<AppNotification, "id" | "userId">[] = [
   {
     type: "request",
-    title: { tr: "Kaptan değişim talebi: 2/E Burak Şahin", en: "Master's change request: 2/E Burak Şahin" },
+    title: { tr: "Gemi değişim talebi: 2/E Burak Şahin", en: "Vessel change request: 2/E Burak Şahin" },
     body: { tr: "MV Anadolu Star · sebep: Diğer. Pasaportunun süresi doldu.", en: "MV Anadolu Star · reason: Other. Passport has expired." },
     createdAt: dateTime(-1, "06:30"),
     readAt: null,
@@ -1279,21 +1272,25 @@ const masterNotes: Omit<AppNotification, "id" | "userId">[] = [
     readAt: null,
     link: "/office/dashboard",
   },
-  {
-    type: "contract",
-    title: { tr: "Kontratınızın bitimine 30 günden az kaldı", en: "Less than 30 days left on your contract" },
-    body: {
-      tr: "MV Anadolu Star kontratınız yakında sona eriyor. Ofis rölyef planlamasını yapıyor.",
-      en: "Your MV Anadolu Star contract ends soon. The office is planning your relief.",
-    },
-    createdAt: dateTime(-4, "10:00"),
-    readAt: dateTime(-4, "12:00"),
-    link: "/office/dashboard",
-  },
 ];
 
+// Kaptanın kendi (kişisel) bildirimi artık kendi personel hesabına gider
+notifications.push({
+  id: "nt-u-c01-contract",
+  userId: "u-c01",
+  type: "contract",
+  title: { tr: "Kontratınızın bitimine 30 günden az kaldı", en: "Less than 30 days left on your contract" },
+  body: {
+    tr: "MV Anadolu Star kontratınız yakında sona eriyor. Ofis rölyef planlamasını yapıyor.",
+    en: "Your MV Anadolu Star contract ends soon. The office is planning your relief.",
+  },
+  createdAt: dateTime(-4, "10:00"),
+  readAt: dateTime(-4, "12:00"),
+  link: "/portal/assignments",
+});
+
 ["u-admin", "u-crewing"].forEach((userId) => officeNotes.forEach((n, i) => notifications.push({ ...n, id: `nt-${userId}-${i + 1}`, userId })));
-masterNotes.forEach((n, i) => notifications.push({ ...n, id: `nt-u-master-${i + 1}`, userId: "u-master" }));
+masterNotes.forEach((n, i) => notifications.push({ ...n, id: `nt-u-v-anadolu-${i + 1}`, userId: "u-v-anadolu" }));
 
 // QMS dokümanları (Okudum-Onayladım takibi)
 const qms: QmsDocument[] = [
@@ -1305,7 +1302,7 @@ const qms: QmsDocument[] = [
     summary: "Kapalı alana giriş izni, gaz ölçümü, gözcü ve kurtarma ekipmanı kuralları revize edildi. Gemideki tüm personelin okuyup onaylaması zorunludur.",
     publishedAt: dateTime(-12, "10:15"),
     publishedBy: "Selin Akın",
-    acks: { "u-master": dateTime(-11, "08:00"), "u-c02": dateTime(-11, "09:30"), "u-c09": dateTime(-10, "14:20") },
+    acks: { "u-v-anadolu": dateTime(-11, "08:00"), "u-c02": dateTime(-11, "09:30"), "u-c09": dateTime(-10, "14:20") },
   },
   {
     id: "qms-2",
@@ -1316,7 +1313,7 @@ const qms: QmsDocument[] = [
     publishedAt: dateTime(-4, "11:00"),
     publishedBy: "Barış Ercan",
     vesselIds: ["v-anadolu"],
-    acks: { "u-master": dateTime(-3, "07:45") },
+    acks: { "u-v-anadolu": dateTime(-3, "07:45") },
   },
   {
     id: "qms-3",
@@ -1362,6 +1359,17 @@ const messages: Message[] = [
     createdAt: dateTime(-1, "16:50"),
     readAt: null,
   },
+  {
+    // Gemi hesabının yazışması: konuşma gemiye aittir
+    id: "msg-4",
+    crewId: "v-anadolu",
+    fromUserId: "u-v-anadolu",
+    fromName: "MV Anadolu Star",
+    fromOffice: false,
+    body: "Rotterdam'da kumanya teslimatı için acente bilgisi rica ederiz.",
+    createdAt: dateTime(-1, "09:15"),
+    readAt: dateTime(-1, "10:00"),
+  },
 ];
 
 // Anonim şikayetler: gönderen bilgisi tutulmaz, yalnızca takip kodu
@@ -1397,7 +1405,7 @@ const complaints: Complaint[] = [
 ];
 
 // Duyuruların okunma kayıtları
-announcements[0].reads = { "u-master": dateTime(-1, "10:00"), "u-c02": dateTime(-1, "12:30"), "u-c09": dateTime(-1, "13:10") };
+announcements[0].reads = { "u-v-anadolu": dateTime(-1, "10:00"), "u-c02": dateTime(-1, "12:30"), "u-c09": dateTime(-1, "13:10") };
 announcements[1].reads = { "u-crew": dateTime(-5, "20:00"), "u-c06": dateTime(-5, "21:00") };
 announcements.forEach((a) => (a.authorName = "Selin Akın"));
 

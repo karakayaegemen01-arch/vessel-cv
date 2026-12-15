@@ -142,7 +142,7 @@ export async function sendMessage(input: { crewId: string; body: string; file?: 
   const users = await repos.users.list();
   const preview = input.body.length > 80 ? input.body.slice(0, 80) + "…" : input.body || input.file?.name || "";
   if (fromOffice) {
-    const u = userOfCrew(users, input.crewId);
+    const u = userOfCrew(users, input.crewId) ?? users.find((x) => x.role === "vessel" && x.vesselId === input.crewId);
     if (u)
       await notifyUsers(
         [u.id],

@@ -130,7 +130,10 @@ function MyComplaint({ c, defaultOpen }: { c: Complaint; defaultOpen: boolean })
         <div className="space-y-2 border-t p-3">
           <p className="whitespace-pre-line rounded-md bg-muted/60 p-2 text-sm">{c.body}</p>
           {c.replies.map((r, i) => (
-            <p key={i} className={r.fromOffice ? "rounded-md border-l-4 border-primary bg-sky-50 p-2 text-sm dark:bg-sky-900/20" : "rounded-md bg-muted/60 p-2 text-sm"}>
+            <p
+              key={i}
+              className={r.fromOffice ? "rounded-md border-l-4 border-primary bg-sky-50 p-2 text-sm dark:bg-sky-900/20" : "rounded-md bg-muted/60 p-2 text-sm"}
+            >
               <span className="block text-xs font-semibold">
                 {r.fromOffice ? t("complaint.officeReply") : t("complaint.you")} · {formatDateTime(r.createdAt, locale)}
               </span>
