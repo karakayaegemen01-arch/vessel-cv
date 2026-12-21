@@ -1204,23 +1204,38 @@ const payrollItems: PayrollItem[] = [
   const prev2 = shiftPeriod(cur, -2);
   const extra: Omit<PayrollItem, "id" | "createdAt">[] = [
     { crewId: "c03", type: "advance", period: prev2, amount: 300, currency: "USD", description: "Gemide nakit avans (Santos)" },
-    { crewId: "c03", type: "deduction", period: prev, amount: 42.5, currency: "USD", description: "Kantin (bond) alışverişi" },
+    { crewId: "c03", type: "slopchest", period: prev, amount: 42.5, currency: "USD", description: "Slopchest: sigara, şampuan, atıştırmalık" },
     { crewId: "c03", type: "advance", period: prev, amount: 200, currency: "USD", description: "Gemide nakit avans" },
     { crewId: "c01", type: "bonus", period: prev, amount: 500, currency: "USD", description: "Sorunsuz vetting denetimi ikramiyesi" },
     { crewId: "c06", type: "advance", period: prev, amount: 150, currency: "USD", description: "Gemide nakit avans" },
-    { crewId: "c03", type: "deduction", period: cur, amount: 18, currency: "USD", description: "Kantin (bond) alışverişi" },
+    { crewId: "c03", type: "slopchest", period: cur, amount: 18, currency: "USD", description: "Slopchest: kişisel bakım" },
     { crewId: "c03", type: "advance", period: cur, amount: 250, currency: "USD", description: "Gemide nakit avans (Santos)" },
     { crewId: "c09", type: "overtime", period: cur, amount: 120, currency: "USD", description: "Ek mesai: liman operasyonu (16 saat)" },
-    { crewId: "c12", type: "deduction", period: cur, amount: 35, currency: "USD", description: "Telefon kartı" },
+    { crewId: "c12", type: "slopchest", period: cur, amount: 35, currency: "USD", description: "Slopchest: telefon kartı" },
   ];
-  extra.forEach((e, i) => payrollItems.push({ ...e, id: `pi-x${i + 1}`, createdBy: "Selin Akın", createdAt: dateTime(-3, "11:00") }));
+  // Avans ve slopchest kayıtlarını gemi girer; ikramiye ve ek mesaiyi ofis
+  const vesselOf: Record<string, string> = { c01: "v-anadolu", c03: "v-anadolu", c06: "v-anadolu", c09: "v-ege", c12: "v-ege" };
+  extra.forEach((e, i) => {
+    const byVessel = e.type === "advance" || e.type === "slopchest";
+    const v = vessels.find((x) => x.id === vesselOf[e.crewId]);
+    payrollItems.push({
+      ...e,
+      id: `pi-x${i + 1}`,
+      createdBy: byVessel ? v?.name : "Selin Akın",
+      createdByUserId: byVessel ? `u-${v?.id}` : "u-admin",
+      vesselId: v?.id,
+      date: `${e.period}-${e.period === cur ? "12" : "18"}`,
+      createdAt: dateTime(-3, "11:00"),
+    });
+  });
 }
 
-// Geçmiş iki ayın bordroları: yayınlandı ve ödendi (bu ayınki ofiste taslak olarak hesaplanır)
+// Geçmiş iki ayın bordroları: 2 ay önce yayınlandı, teyit edildi, ödendi; geçen ay yayınlandı, teyit sürüyor, ödeme bekliyor (bu ay taslak)
 const payslips: Payslip[] = [];
 {
   const cur = currentPeriod(new Date(day(0) + "T12:00:00"));
-  [shiftPeriod(cur, -2), shiftPeriod(cur, -1)].forEach((period) => {
+  [shiftPeriod(cur, -2), shiftPeriod(cur, -1)].forEach((period, pi) => {
+    const last = pi === 1;
     const drafts = computePeriod(period, { crew, assignments, contracts, ranks, items: payrollItems });
     const [y, m] = period.split("-").map(Number);
     const paidAt = `${shiftPeriod(period, 1)}-05T11:00:00`;
@@ -1231,8 +1246,17 @@ const payslips: Payslip[] = [];
         id: `ps-${period}-${d.crewId}`,
         publishedAt: `${y}-${String(m).padStart(2, "0")}-28T10:00:00`,
         publishedBy: "Selin Akın",
-        allotment: d.allotment ? { ...d.allotment, status: "paid", paidAt, reference: ref("A") } : undefined,
-        toCrew: { ...d.toCrew, status: "paid", paidAt, reference: ref("C") },
+        allotment: d.allotment ? (last ? d.allotment : { ...d.allotment, status: "paid", paidAt, reference: ref("A") }) : undefined,
+        toCrew: last ? d.toCrew : { ...d.toCrew, status: "paid", paidAt, reference: ref("C") },
+        // Personel teyidi: geçen ay Emre Kaya (demo) ve Cem Arslan henüz teyit etmedi
+        crewConfirm:
+          last && (d.crewId === "c03" || d.crewId === "c09")
+            ? undefined
+            : {
+                at: `${y}-${String(m).padStart(2, "0")}-${i % 4 === 3 ? "30" : "29"}T09:${String(10 + i).padStart(2, "0")}:00`,
+                by: i % 5 === 4 ? "office" : "crew",
+                byName: i % 5 === 4 ? "Selin Akın" : `${crew.find((c) => c.id === d.crewId)?.firstName} ${crew.find((c) => c.id === d.crewId)?.lastName}`,
+              },
       });
     });
   });

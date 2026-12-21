@@ -1,6 +1,7 @@
 // Bordro PDF'leri: kişi bordrosu (payslip), gemi aylık bordrosu, allotment ödeme listesi.
 import type { CrewMember, Payslip, Rank, Vessel } from "@/domain/types";
 import { asciiName, BRAND, d, download, footers, header, keyValues, M, money, newDoc, pageW, section, setText, signatures, table } from "@/lib/pdf/kit";
+import { lineSums } from "@/domain/rules/payroll";
 import { periodLabel } from "./service";
 
 /** Bordro kalemlerinin iki dilli adları (PDF) */
@@ -14,6 +15,7 @@ export const LINE_LABELS: Record<string, string> = {
   overtime_extra: "Ek mesai / Extra overtime",
   other: "Diğer ek ödeme / Other addition",
   advance: "Gemide nakit avans / Cash advance",
+  slopchest: "Slopchest / Slop chest",
   deduction: "Kesinti / Deduction",
 };
 
@@ -126,7 +128,12 @@ export async function downloadPayslipPdf(slip: Payslip, ctx: SlipCtx) {
 }
 
 export interface PeriodRow {
-  slip: Pick<Payslip, "crewId" | "vesselId" | "rankId" | "days" | "monthlyWage" | "gross" | "deductions" | "net" | "allotment" | "toCrew" | "currency">;
+  slip: Pick<
+    Payslip,
+    "crewId" | "vesselId" | "rankId" | "days" | "monthlyWage" | "gross" | "deductions" | "net" | "allotment" | "toCrew" | "currency" | "lines"
+  > & {
+    crewConfirm?: Payslip["crewConfirm"];
+  };
   crew?: CrewMember;
   rank?: Rank;
   vessel?: Vessel;
@@ -137,48 +144,69 @@ export interface PeriodRow {
 export async function downloadPeriodPdf(period: string, rows: PeriodRow[], vesselName?: string) {
   const doc = await newDoc("landscape", `Bordro ${period}`);
   let y = header(doc, "AYLIK BORDRO / MONTHLY PAYROLL", `${periodLabel(period, "tr").toLocaleUpperCase("tr-TR")}${vesselName ? "  •  " + vesselName : ""}`);
-  const byCur = new Map<string, { gross: number; ded: number; net: number; al: number; crew: number }>();
+  const byCur = new Map<string, { adv: number; slop: number; travel: number; net: number; al: number; crew: number }>();
   const body = rows.map((r, i) => {
-    const t = byCur.get(r.slip.currency) ?? { gross: 0, ded: 0, net: 0, al: 0, crew: 0 };
-    t.gross += r.slip.gross;
-    t.ded += r.slip.deductions;
+    const s = lineSums(r.slip);
+    const cur = r.slip.currency;
+    const t = byCur.get(cur) ?? { adv: 0, slop: 0, travel: 0, net: 0, al: 0, crew: 0 };
+    const travelMain = s.travel.find((x) => x.currency === cur)?.amount ?? 0;
+    t.adv += s.advance;
+    t.slop += s.slopchest;
+    t.travel += travelMain;
     t.net += r.slip.net;
     t.al += r.slip.allotment?.amount ?? 0;
     t.crew += r.slip.toCrew.amount;
-    byCur.set(r.slip.currency, t);
+    byCur.set(cur, t);
+    const c = "crewConfirm" in r.slip ? r.slip.crewConfirm : undefined;
     return [
       String(i + 1),
       name(r.crew),
       r.rank?.code ?? "",
       r.vessel?.name ?? "",
       String(r.slip.days),
-      money(r.slip.monthlyWage, r.slip.currency),
-      money(r.slip.gross, r.slip.currency),
-      money(r.slip.deductions, r.slip.currency),
-      money(r.slip.net, r.slip.currency),
-      r.slip.allotment ? money(r.slip.allotment.amount, r.slip.currency) : "–",
-      money(r.slip.toCrew.amount, r.slip.currency),
-      r.published ? (r.slip.toCrew.status === "paid" ? "Ödendi" : "Yayında") : "Taslak",
+      money(r.slip.monthlyWage, cur),
+      s.advance ? money(s.advance, cur) : "–",
+      s.slopchest ? money(s.slopchest, cur) : "–",
+      s.travel.length ? s.travel.map((x) => money(x.amount, x.currency)).join(" + ") : "–",
+      money(r.slip.net, cur),
+      r.slip.allotment ? money(r.slip.allotment.amount, cur) : "–",
+      money(r.slip.toCrew.amount, cur),
+      !r.published ? "Taslak" : c ? (c.by === "crew" ? "Personel teyit" : "Ofis teyit") + " " + d(c.at.slice(0, 10)) : "Teyit bekliyor",
     ];
   });
   for (const [cur, t] of byCur)
-    body.push(["", `TOPLAM (${cur})`, "", "", "", "", money(t.gross, cur), money(t.ded, cur), money(t.net, cur), money(t.al, cur), money(t.crew, cur), ""]);
+    body.push([
+      "",
+      `TOPLAM (${cur})`,
+      "",
+      "",
+      "",
+      "",
+      money(t.adv, cur),
+      money(t.slop, cur),
+      money(t.travel, cur),
+      money(t.net, cur),
+      money(t.al, cur),
+      money(t.crew, cur),
+      "",
+    ]);
   y = table(
     doc,
     y + 2,
     [
       { title: "#", width: 3 },
-      { title: "Personel", width: 16 },
-      { title: "Rütbe", width: 6 },
-      { title: "Gemi", width: 12 },
+      { title: "Personel", width: 15 },
+      { title: "Rütbe", width: 5 },
+      { title: "Gemi", width: 10 },
       { title: "Gün", width: 4, align: "right" },
-      { title: "Aylık ücret", width: 10, align: "right" },
-      { title: "Brüt", width: 10, align: "right" },
-      { title: "Kesinti", width: 9, align: "right" },
-      { title: "Net", width: 10, align: "right" },
-      { title: "Allotment", width: 10, align: "right" },
-      { title: "Personele", width: 10, align: "right" },
-      { title: "Durum", width: 7 },
+      { title: "Aylık ücret", width: 9, align: "right" },
+      { title: "Avans", width: 8, align: "right" },
+      { title: "Slopchest", width: 8, align: "right" },
+      { title: "Yol masrafı", width: 9, align: "right" },
+      { title: "Net", width: 9, align: "right" },
+      { title: "Allotment", width: 9, align: "right" },
+      { title: "Personele", width: 9, align: "right" },
+      { title: "Teyit", width: 11 },
     ],
     body,
     { fontSize: 7.5, zebra: true, boldLastRow: byCur.size === 1 },

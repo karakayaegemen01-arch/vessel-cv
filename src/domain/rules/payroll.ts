@@ -124,6 +124,30 @@ export function computePayslip({ period, crew, assignment, contract, rank, items
   };
 }
 
+export interface LineSums {
+  advance: number;
+  slopchest: number;
+  /** Yol masrafları para birimine göre */
+  travel: { currency: PayslipLine["currency"]; amount: number }[];
+  otherAdd: number;
+  otherDed: number;
+}
+
+/** Bordro satırlarının özetleri (ana para biriminde; yol masrafı her para biriminde ayrı) */
+export function lineSums(slip: Pick<Payslip, "lines" | "currency">): LineSums {
+  const main = slip.lines.filter((l) => l.currency === slip.currency);
+  const sum = (f: (l: PayslipLine) => boolean) => r2(main.filter(f).reduce((s, l) => s + l.amount, 0));
+  const travel = new Map<PayslipLine["currency"], number>();
+  slip.lines.filter((l) => l.code === "travel_expense").forEach((l) => travel.set(l.currency, r2((travel.get(l.currency) ?? 0) + l.amount)));
+  return {
+    advance: sum((l) => l.code === "advance"),
+    slopchest: sum((l) => l.code === "slopchest"),
+    travel: [...travel.entries()].map(([currency, amount]) => ({ currency, amount })),
+    otherAdd: sum((l) => l.kind === "addition" && l.code !== "travel_expense"),
+    otherDed: sum((l) => l.kind === "deduction" && l.code !== "advance" && l.code !== "slopchest"),
+  };
+}
+
 /** Ayın tüm bordro taslakları: o ay gemide günü olan her görev için bir satır (aynı kişinin aynı aydaki ek kalemleri ilk satıra) */
 export function computePeriod(
   period: string,

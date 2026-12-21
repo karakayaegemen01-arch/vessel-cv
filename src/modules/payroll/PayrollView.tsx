@@ -1,7 +1,7 @@
 "use client";
 
-import { ChevronLeft, ChevronRight, FileDown, Paperclip, Plus, Send, Trash2, Undo2 } from "lucide-react";
-import { useMemo, useState, type FormEvent } from "react";
+import { CheckCircle2, ChevronLeft, ChevronRight, FileDown, FileSpreadsheet, Paperclip, Plus, Send, Trash2, Undo2 } from "lucide-react";
+import { useState, type FormEvent } from "react";
 import { Loading } from "@/components/shared/Loading";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { Badge } from "@/components/ui/badge";
@@ -10,31 +10,35 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog } from "@/components/ui/dialog";
 import { Field, Input, Select } from "@/components/ui/field";
 import { useSession } from "@/core/auth/session";
-import { useRepoQuery } from "@/core/hooks/useRepoQuery";
 import { useI18n } from "@/core/i18n/I18nProvider";
-import { computePeriod, currentPeriod, shiftPeriod, type PayslipDraft } from "@/domain/rules/payroll";
-import type { CrewMember, PaymentStatus, Payslip, PayrollItemType, Rank, Vessel } from "@/domain/types";
+import { currentPeriod, lineSums, shiftPeriod } from "@/domain/rules/payroll";
+import type { PaymentStatus, Payslip, PayrollItemType, User } from "@/domain/types";
 import { PAYROLL_DEDUCTION_TYPES } from "@/domain/types";
 import { cn, formatDate, todayIso } from "@/lib/utils";
+import { buildXlsx, downloadBlob, type Cell } from "@/lib/xlsx/writeXlsx";
 import { AttachedFileViewer } from "@/modules/files/AttachedFileViewer";
 import { readAttachedFile } from "@/modules/files/fileUtils";
 import { downloadAllotmentPdf, downloadPayslipPdf, downloadPeriodPdf, type PeriodRow } from "./pdf";
+import { ConfirmCell, PayrollListTable, type ListRow } from "./PayrollListTable";
 import { money2, PaymentBadge, PayslipCard } from "./PayslipCard";
-import { addPayrollItem, attachPayslipFile, isLocked, periodLabel, publishPayslips, removePayrollItem, setPayment, unpublishPayslip } from "./service";
+import {
+  addPayrollItem,
+  attachPayslipFile,
+  confirmPayslip,
+  isLocked,
+  periodLabel,
+  publishPayslips,
+  removePayrollItem,
+  setPayment,
+  undoConfirm,
+  unpublishPayslip,
+} from "./service";
+import { usePayrollRows } from "./usePayrollRows";
 
-interface Row {
-  key: string;
-  draft?: PayslipDraft;
-  slip?: Payslip;
-  data: PayslipDraft | Payslip;
-  crew?: CrewMember;
-  rank?: Rank;
-  vessel?: Vessel;
-}
-
+type Row = ListRow;
 type Tab = "slips" | "allotment" | "items";
 
-const ITEM_TYPES: PayrollItemType[] = ["bonus", "overtime", "other", "advance", "deduction"];
+const ITEM_TYPES: PayrollItemType[] = ["bonus", "overtime", "other", "advance", "slopchest", "deduction"];
 
 export function PayrollView() {
   const { t, locale } = useI18n();
@@ -44,63 +48,33 @@ export function PayrollView() {
   const [tab, setTab] = useState<Tab>("slips");
   const [openKey, setOpenKey] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const { data, rows } = usePayrollRows(period);
 
-  const { data } = useRepoQuery(
-    async (r) => {
-      const [crew, assignments, contracts, ranks, vessels, items, slips] = await Promise.all([
-        r.crew.list(),
-        r.assignments.list(),
-        r.contracts.list(),
-        r.reference.listRanks(),
-        r.vessels.list({ includeArchived: true }),
-        r.payroll.listItems({ period }),
-        r.payroll.listPayslips({ period }),
-      ]);
-      return { crew, assignments, contracts, ranks, vessels, items, slips };
-    },
-    [period],
-  );
-
-  const rows = useMemo<Row[]>(() => {
-    if (!data) return [];
-    const drafts = computePeriod(period, data);
-    const crewById = new Map(data.crew.map((c) => [c.id, c]));
-    const out: Row[] = [];
-    const usedSlips = new Set<string>();
-    for (const d of drafts) {
-      const slip = data.slips.find((s) => s.crewId === d.crewId && s.vesselId === d.vesselId && !usedSlips.has(s.id));
-      if (slip) usedSlips.add(slip.id);
-      out.push({ key: `${d.crewId}:${d.vesselId}`, draft: slip ? undefined : d, slip, data: slip ?? d, crew: crewById.get(d.crewId) });
-    }
-    for (const s of data.slips.filter((x) => !usedSlips.has(x.id)))
-      out.push({ key: `${s.crewId}:${s.vesselId}`, slip: s, data: s, crew: crewById.get(s.crewId) });
-    return out
-      .map((r) => ({ ...r, rank: data.ranks.find((x) => x.id === r.data.rankId), vessel: data.vessels.find((v) => v.id === r.data.vesselId) }))
-      .sort((a, b) => (a.vessel?.name ?? "").localeCompare(b.vessel?.name ?? "") || (a.rank?.sortOrder ?? 0) - (b.rank?.sortOrder ?? 0));
-  }, [data, period]);
-
-  if (!data) return <Loading />;
+  if (!data || !user) return <Loading />;
 
   const visible = rows.filter((r) => !vesselId || r.data.vesselId === vesselId);
   const drafts = visible.filter((r) => r.draft).map((r) => r.draft!);
   const vesselsInPeriod = data.vessels.filter((v) => rows.some((r) => r.data.vesselId === v.id));
   const open = rows.find((r) => r.key === openKey) ?? null;
   const isCurrent = period === currentPeriod();
-  const by = user?.fullName ?? "";
+  const by = user.fullName;
 
   // Para birimine göre toplamlar
-  const totals = new Map<string, { gross: number; net: number; allot: number }>();
+  const add = (m: Map<string, number>, c: string, n: number) => n && m.set(c, (m.get(c) ?? 0) + n);
+  const net = new Map<string, number>();
+  const cash = new Map<string, number>();
+  const travel = new Map<string, number>();
   for (const r of visible) {
-    const x = totals.get(r.data.currency) ?? { gross: 0, net: 0, allot: 0 };
-    x.gross += r.data.gross;
-    x.net += r.data.net;
-    x.allot += r.data.allotment?.amount ?? 0;
-    totals.set(r.data.currency, x);
+    const s = lineSums(r.data);
+    add(net, r.data.currency, r.data.net);
+    add(cash, r.data.currency, s.advance + s.slopchest);
+    s.travel.forEach((x) => add(travel, x.currency, x.amount));
   }
-  const sum = (k: "gross" | "net" | "allot") =>
-    [...totals.entries()].map(([c, v]) => money2(v[k], c, locale).replace(/[.,]\d{2}(?=\D*$)/, "")).join(" + ") || "—";
+  const fmt = (m: Map<string, number>) => [...m.entries()].map(([c, v]) => money2(v, c, locale).replace(/[.,]\d{2}(?=\D*$)/, "")).join(" + ") || "—";
   const publishedN = visible.filter((r) => r.slip).length;
   const paidN = visible.filter((r) => r.slip?.toCrew.status === "paid").length;
+  const confirmedN = visible.filter((r) => r.slip?.crewConfirm).length;
+  const allConfirmed = visible.length > 0 && confirmedN === visible.length;
 
   const pdfRows: PeriodRow[] = visible.map((r) => ({ slip: r.data, crew: r.crew, rank: r.rank, vessel: r.vessel, published: !!r.slip }));
   const vName = vesselId ? data.vessels.find((v) => v.id === vesselId)?.name : undefined;
@@ -111,6 +85,65 @@ export function PayrollView() {
     setBusy(false);
   }
 
+  function excel() {
+    const head: Cell[] = [
+      t("payroll.crew"),
+      t("payroll.rank"),
+      t("payroll.vessel"),
+      t("payroll.days"),
+      t("payroll.currency"),
+      t("payroll.monthlyWage"),
+      t("payroll.line.advance"),
+      t("payroll.slopchestShort"),
+      t("payroll.line.travel_expense"),
+      t("payroll.otherShort"),
+      t("payroll.net"),
+      t("payroll.allotment"),
+      t("payroll.recipient"),
+      t("payroll.allotmentIban"),
+      t("payroll.toCrew"),
+      t("payroll.crewIban"),
+      t("payroll.confirm"),
+      t("payroll.confirmDate"),
+    ];
+    const body: Cell[][] = visible.map((r) => {
+      const s = lineSums(r.data);
+      const travelMain = s.travel.find((x) => x.currency === r.data.currency)?.amount ?? 0;
+      const travelOther = s.travel.filter((x) => x.currency !== r.data.currency).map((x) => `${x.amount} ${x.currency}`);
+      const c = r.slip?.crewConfirm;
+      return [
+        `${r.crew?.firstName ?? ""} ${r.crew?.lastName ?? ""}`.trim(),
+        r.rank?.code,
+        r.vessel?.name,
+        r.data.days,
+        r.data.currency,
+        r.data.monthlyWage,
+        s.advance || null,
+        s.slopchest || null,
+        travelOther.length ? [travelMain ? `${travelMain} ${r.data.currency}` : "", ...travelOther].filter(Boolean).join(" + ") : travelMain || null,
+        r2(s.otherAdd - s.otherDed) || null,
+        r.data.net,
+        r.data.allotment?.amount ?? null,
+        r.data.allotment?.recipientName,
+        r.data.allotment?.iban,
+        r.data.toCrew.amount,
+        r.data.toCrew.iban,
+        c ? `${t(c.by === "crew" ? "payroll.confirmedByCrew" : "payroll.confirmedByOffice")} (${c.byName})` : "",
+        c ? formatDate(c.at.slice(0, 10), locale) : "",
+      ];
+    });
+    const sheetName = `${vName ?? t("payroll.allVessels")} ${period}`.replace(/[\\/?*[\]:]/g, " ").slice(0, 31);
+    const blob = buildXlsx([
+      {
+        name: sheetName,
+        rows: [head, ...body],
+        widths: [24, 8, 16, 6, 8, 12, 11, 11, 12, 11, 12, 12, 22, 30, 12, 30, 28, 12],
+        boldRows: [0],
+      },
+    ]);
+    downloadBlob(blob, `Maas_listesi_${(vName ?? "Tum_gemiler").replace(/\s+/g, "_")}_${period}.xlsx`);
+  }
+
   return (
     <div>
       <PageHeader
@@ -118,6 +151,10 @@ export function PayrollView() {
         subtitle={t("payroll.subtitle")}
         actions={
           <div className="flex flex-wrap gap-2">
+            <Button onClick={excel} disabled={!allConfirmed} title={allConfirmed ? undefined : t("payroll.excelHint")}>
+              <FileSpreadsheet className="h-4 w-4" />
+              {t("payroll.excel")}
+            </Button>
             <Button variant="outline" onClick={() => downloadPeriodPdf(period, pdfRows, vName)} disabled={!visible.length}>
               <FileDown className="h-4 w-4" />
               {t("payroll.periodPdf")}
@@ -130,8 +167,8 @@ export function PayrollView() {
         }
       />
 
-      {/* Dönem seçimi ve gemi filtresi */}
-      <div className="mb-4 flex flex-wrap items-center gap-2">
+      {/* Dönem seçimi */}
+      <div className="mb-3 flex flex-wrap items-center gap-2">
         <div className="flex items-center rounded-sm border bg-card">
           <Button variant="ghost" size="icon" onClick={() => setPeriod(shiftPeriod(period, -1))} aria-label={t("payroll.prevMonth")}>
             <ChevronLeft className="h-4 w-4" />
@@ -147,20 +184,37 @@ export function PayrollView() {
             <ChevronRight className="h-4 w-4" />
           </Button>
         </div>
-        <Select value={vesselId} onChange={(e) => setVesselId(e.target.value)} className="w-48">
-          <option value="">{t("payroll.allVessels")}</option>
-          {vesselsInPeriod.map((v) => (
-            <option key={v.id} value={v.id}>
-              {v.name}
-            </option>
-          ))}
-        </Select>
         {drafts.length > 0 && (
           <Button onClick={publishAll} disabled={busy} className="ml-auto">
             <Send className="h-4 w-4" />
             {t("payroll.publishAll", { n: drafts.length })}
           </Button>
         )}
+      </div>
+
+      {/* Gemi gemi seçim */}
+      <div className="mb-4 flex flex-wrap gap-1.5" role="tablist" aria-label={t("payroll.vessel")}>
+        {[{ id: "", name: t("payroll.allVessels") }, ...vesselsInPeriod].map((v) => {
+          const vr = rows.filter((r) => !v.id || r.data.vesselId === v.id);
+          const ok = vr.filter((r) => r.slip?.crewConfirm).length;
+          return (
+            <button
+              key={v.id || "all"}
+              role="tab"
+              aria-selected={vesselId === v.id}
+              onClick={() => setVesselId(v.id)}
+              className={cn(
+                "inline-flex items-center gap-2 rounded-sm border px-3 py-1.5 text-sm",
+                vesselId === v.id ? "border-ink bg-ink font-semibold text-white dark:border-primary dark:bg-primary" : "bg-card hover:bg-muted",
+              )}
+            >
+              {v.name}
+              <span className={cn("text-xs tabular-nums", vesselId === v.id ? "text-white/70" : "text-muted-foreground")}>
+                {ok}/{vr.length}
+              </span>
+            </button>
+          );
+        })}
       </div>
 
       {isCurrent && (
@@ -170,12 +224,13 @@ export function PayrollView() {
       )}
 
       {/* Özet */}
-      <div className="mb-4 grid grid-cols-2 gap-px overflow-hidden rounded-sm border bg-border lg:grid-cols-4">
+      <div className="mb-4 grid grid-cols-2 gap-px overflow-hidden rounded-sm border bg-border lg:grid-cols-5">
         {[
           [t("payroll.sumCrew"), String(visible.length)],
-          [t("payroll.sumGross"), sum("gross")],
-          [t("payroll.sumNet"), sum("net")],
-          [t("payroll.sumAllotment"), sum("allot")],
+          [t("payroll.sumNet"), fmt(net)],
+          [t("payroll.sumCash"), fmt(cash)],
+          [t("payroll.sumTravel"), fmt(travel)],
+          [t("payroll.sumConfirmed"), `${confirmedN}/${visible.length}`],
         ].map(([k, v]) => (
           <div key={k} className="bg-card px-4 py-3">
             <p className="font-display text-2xl font-bold tabular-nums">{v}</p>
@@ -183,7 +238,10 @@ export function PayrollView() {
           </div>
         ))}
       </div>
-      <p className="mb-3 text-sm text-muted-foreground">{t("payroll.progress", { p: publishedN, paid: paidN, n: visible.length })}</p>
+      <p className="mb-3 text-sm text-muted-foreground">
+        {t("payroll.progress", { p: publishedN, paid: paidN, n: visible.length })}
+        {!allConfirmed && visible.length > 0 && <> {t("payroll.excelHint")}</>}
+      </p>
 
       <div className="mb-4 flex gap-1 border-b">
         {(["slips", "allotment", "items"] as Tab[]).map((k) => (
@@ -205,41 +263,19 @@ export function PayrollView() {
           {visible.length === 0 ? (
             <CardContent className="text-sm text-muted-foreground">{t("payroll.empty")}</CardContent>
           ) : (
-            <table className="w-full text-sm">
-              <thead>
-                <tr>
-                  <th className="px-3 py-2 text-left">{t("payroll.crew")}</th>
-                  <th className="px-3 py-2 text-left">{t("payroll.vessel")}</th>
-                  <th className="px-3 py-2 text-right">{t("payroll.days")}</th>
-                  <th className="px-3 py-2 text-right">{t("payroll.gross")}</th>
-                  <th className="px-3 py-2 text-right">{t("payroll.deductions")}</th>
-                  <th className="px-3 py-2 text-right">{t("payroll.net")}</th>
-                  <th className="px-3 py-2 text-right">{t("payroll.allotment")}</th>
-                  <th className="px-3 py-2 text-left">{t("payroll.status")}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {visible.map((r) => (
-                  <tr key={r.key} onClick={() => setOpenKey(r.key)} className="cursor-pointer border-t hover:bg-muted/40">
-                    <td className="px-3 py-2">
-                      <p className="font-medium">
-                        {r.crew?.firstName} {r.crew?.lastName}
-                      </p>
-                      <p className="text-xs text-muted-foreground">{r.rank?.code}</p>
-                    </td>
-                    <td className="px-3 py-2">{r.vessel?.name}</td>
-                    <td className="px-3 py-2 text-right tabular-nums">{r.data.days}</td>
-                    <td className="px-3 py-2 text-right tabular-nums">{money2(r.data.gross, r.data.currency, locale)}</td>
-                    <td className="px-3 py-2 text-right tabular-nums">{r.data.deductions ? money2(r.data.deductions, r.data.currency, locale) : "—"}</td>
-                    <td className="px-3 py-2 text-right font-semibold tabular-nums">{money2(r.data.net, r.data.currency, locale)}</td>
-                    <td className="px-3 py-2 text-right tabular-nums">{r.data.allotment ? money2(r.data.allotment.amount, r.data.currency, locale) : "—"}</td>
-                    <td className="px-3 py-2">
-                      <SlipStatus row={r} />
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <PayrollListTable
+              rows={visible}
+              showVessel={!vesselId}
+              onOpen={setOpenKey}
+              confirmAction={(r) =>
+                r.slip && (
+                  <Button size="sm" variant="outline" onClick={() => confirmPayslip(r.slip!, user)}>
+                    {t("payroll.confirmOnBehalf")}
+                  </Button>
+                )
+              }
+              status={(r) => <SlipStatus row={r} />}
+            />
           )}
         </Card>
       )}
@@ -248,11 +284,13 @@ export function PayrollView() {
       {tab === "items" && <ItemsTab period={period} rows={visible} items={data.items} by={by} />}
 
       <Dialog open={!!open} onClose={() => setOpenKey(null)} title={<span className="font-display text-lg font-bold">{t("payroll.slipTitle")}</span>}>
-        {open && <SlipDetail row={open} by={by} />}
+        {open && <SlipDetail row={open} by={by} user={user} />}
       </Dialog>
     </div>
   );
 }
+
+const r2 = (n: number) => Math.round(n * 100) / 100;
 
 function SlipStatus({ row }: { row: Row }) {
   const { t } = useI18n();
@@ -262,7 +300,7 @@ function SlipStatus({ row }: { row: Row }) {
   return allPaid ? <Badge tone="green">{t("payroll.pay.paid")}</Badge> : <Badge tone="blue">{t("payroll.published")}</Badge>;
 }
 
-function SlipDetail({ row, by }: { row: Row; by: string }) {
+function SlipDetail({ row, by, user }: { row: Row; by: string; user: User }) {
   const { t, locale } = useI18n();
   const [viewFile, setViewFile] = useState(false);
   const slip = row.slip;
@@ -287,6 +325,24 @@ function SlipDetail({ row, by }: { row: Row; by: string }) {
         </div>
       ) : (
         <>
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-sm border p-3">
+            <div>
+              <p className="mb-1 text-sm font-semibold">{t("payroll.confirmTitle")}</p>
+              <ConfirmCell slip={slip} />
+              {slip.crewConfirm && <p className="mt-1 text-xs text-muted-foreground">{slip.crewConfirm.byName}</p>}
+            </div>
+            {slip.crewConfirm ? (
+              <Button variant="ghost" size="sm" onClick={() => undoConfirm(slip)}>
+                <Undo2 className="h-3.5 w-3.5" />
+                {t("payroll.undoConfirm")}
+              </Button>
+            ) : (
+              <Button size="sm" onClick={() => confirmPayslip(slip, user)}>
+                <CheckCircle2 className="h-4 w-4" />
+                {t("payroll.confirmOnBehalf")}
+              </Button>
+            )}
+          </div>
           <div className="grid gap-3 sm:grid-cols-2">
             {slip.allotment && <PaymentControl slip={slip} target="allotment" status={slip.allotment.status} />}
             <PaymentControl slip={slip} target="crew" status={slip.toCrew.status} />
@@ -313,7 +369,7 @@ function SlipDetail({ row, by }: { row: Row; by: string }) {
                 <input type="file" accept="application/pdf,image/*" className="hidden" onChange={(e) => onFile(e.target.files?.[0])} />
               </label>
             )}
-            {!isLocked(slip) && (
+            {!isLocked(slip) && !slip.crewConfirm && (
               <Button variant="ghost" className="ml-auto" onClick={() => unpublishPayslip(slip)}>
                 <Undo2 className="h-4 w-4" />
                 {t("payroll.unpublish")}

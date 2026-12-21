@@ -185,8 +185,8 @@ export interface TravelExpense {
 }
 
 /** Bordro ek kalemleri: eklemeler (yol masrafı, ikramiye, ek mesai, diğer) ve kesintiler (gemide nakit avans, kesinti) */
-export type PayrollItemType = "travel_expense" | "bonus" | "overtime" | "other" | "advance" | "deduction";
-export const PAYROLL_DEDUCTION_TYPES: PayrollItemType[] = ["advance", "deduction"];
+export type PayrollItemType = "travel_expense" | "bonus" | "overtime" | "other" | "advance" | "slopchest" | "deduction";
+export const PAYROLL_DEDUCTION_TYPES: PayrollItemType[] = ["advance", "slopchest", "deduction"];
 
 /** Maaş hesabına eklenecek kalemler (onaylı masraflar otomatik, diğerleri ofis tarafından girilir) */
 export interface PayrollItem {
@@ -200,6 +200,11 @@ export interface PayrollItem {
   description: string;
   sourceExpenseId?: string;
   createdBy?: string;
+  /** Gemi hesabının girdiği avans / slopchest kaydı */
+  createdByUserId?: string;
+  vesselId?: string;
+  /** Avansın verildiği / slopchest alışverişinin yapıldığı gün */
+  date?: string;
   createdAt: string;
 }
 
@@ -253,6 +258,8 @@ export interface Payslip {
   file?: AttachedFile;
   publishedAt: string;
   publishedBy: string;
+  /** "Maaşımda eksik olmadığını teyit ederim": personelin kendisi ya da ofis personel adına */
+  crewConfirm?: { at: string; by: "crew" | "office"; byName: string };
 }
 
 export type AppraisalCriterion = "knowledge" | "performance" | "safety" | "teamwork" | "leadership" | "discipline" | "communication" | "adaptability";

@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronRight, FileDown, Paperclip, Wallet } from "lucide-react";
+import { CheckCircle2, ChevronRight, FileDown, Paperclip, ShieldCheck, Wallet } from "lucide-react";
 import { useState } from "react";
 import { Loading } from "@/components/shared/Loading";
 import { SeaScene } from "@/components/brand/SeaScene";
@@ -15,14 +15,16 @@ import type { Payslip } from "@/domain/types";
 import { AttachedFileViewer } from "@/modules/files/AttachedFileViewer";
 import { downloadPayslipPdf } from "./pdf";
 import { maskIban, money2, PaymentBadge, PayslipCard } from "./PayslipCard";
-import { periodLabel } from "./service";
+import { ConfirmCell } from "./PayrollListTable";
+import { confirmPayslip, periodLabel } from "./service";
 
 /** Mürettebat portalı: Cüzdan (yayınlanan bordrolar, allotment, bu ayın tahmini) */
 export function WalletView() {
   const { t, locale } = useI18n();
   const { user } = useSession();
   const crewId = user?.crewMemberId ?? "";
-  const [open, setOpen] = useState<Payslip | null>(null);
+  const [openId, setOpenId] = useState<string | null>(null);
+  const [confirming, setConfirming] = useState(false);
   const [showEstimate, setShowEstimate] = useState(false);
   const [viewFile, setViewFile] = useState(false);
 
@@ -43,6 +45,16 @@ export function WalletView() {
   );
   if (!data) return <Loading />;
   const { member, slips } = data;
+  const open: Payslip | null = slips.find((s) => s.id === openId) ?? null;
+  const setOpen = (s: Payslip | null) => setOpenId(s?.id ?? null);
+  const toConfirm = slips.filter((s) => !s.crewConfirm);
+
+  async function confirm(s: Payslip) {
+    if (!user) return;
+    setConfirming(true);
+    await confirmPayslip(s, user);
+    setConfirming(false);
+  }
 
   const cur = currentPeriod();
   const estimate =
@@ -84,6 +96,21 @@ export function WalletView() {
         </div>
       </div>
 
+      {toConfirm.map((s) => (
+        <button
+          key={s.id}
+          onClick={() => setOpen(s)}
+          className="flex w-full items-center gap-3 rounded-sm border-2 border-primary bg-primary/5 p-4 text-left hover:bg-primary/10"
+        >
+          <ShieldCheck className="h-6 w-6 shrink-0 text-primary" />
+          <div className="min-w-0 flex-1">
+            <p className="font-semibold">{t("wallet.confirmCta", { p: periodLabel(s.period, locale) })}</p>
+            <p className="text-xs text-muted-foreground">{t("wallet.confirmCtaHint")}</p>
+          </div>
+          <span className="font-display text-xl font-bold tabular-nums">{money2(s.net, s.currency, locale)}</span>
+        </button>
+      ))}
+
       {estimate && (
         <button
           onClick={() => setShowEstimate(true)}
@@ -113,6 +140,14 @@ export function WalletView() {
                     <p className="truncate text-xs text-muted-foreground">
                       {ctx(s).vessel?.name} • {t("payroll.daysValue", { n: s.days })}
                     </p>
+                    {s.crewConfirm ? (
+                      <p className="mt-0.5 flex items-center gap-1 text-xs text-emerald-700 dark:text-emerald-400">
+                        <CheckCircle2 className="h-3 w-3" />
+                        {t("wallet.confirmed")}
+                      </p>
+                    ) : (
+                      <p className="mt-0.5 text-xs font-semibold text-primary">{t("wallet.needsConfirm")}</p>
+                    )}
                   </div>
                   <div className="text-right">
                     <p className="font-semibold tabular-nums">{money2(s.net, s.currency, locale)}</p>
@@ -155,6 +190,21 @@ export function WalletView() {
         {open && (
           <div className="space-y-4">
             <PayslipCard slip={open} {...ctx(open)} maskBank />
+            {open.crewConfirm ? (
+              <div className="flex items-center gap-2 rounded-sm border border-emerald-300 bg-emerald-50 p-3 text-sm text-emerald-900 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-200">
+                <CheckCircle2 className="h-5 w-5 shrink-0" />
+                <ConfirmCell slip={open} />
+              </div>
+            ) : (
+              <div className="space-y-2 rounded-sm border-2 border-primary p-3">
+                <p className="text-sm">{t("wallet.confirmText")}</p>
+                <Button className="w-full" onClick={() => confirm(open)} disabled={confirming}>
+                  <ShieldCheck className="h-4 w-4" />
+                  {t("wallet.confirmButton")}
+                </Button>
+                <p className="text-xs text-muted-foreground">{t("wallet.confirmMissing")}</p>
+              </div>
+            )}
             <div className="flex flex-wrap gap-2 border-t pt-3">
               <Button onClick={() => downloadPayslipPdf(open, ctx(open))}>
                 <FileDown className="h-4 w-4" />

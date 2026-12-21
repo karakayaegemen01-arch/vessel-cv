@@ -2,7 +2,8 @@
 import { notifyDataChanged } from "@/core/events";
 import { getRepositories } from "@/data/provider";
 import type { PayslipDraft } from "@/domain/rules/payroll";
-import type { AttachedFile, Payslip, PayrollItem, PaymentStatus } from "@/domain/types";
+import type { AttachedFile, Payslip, PayrollItem, PaymentStatus, User } from "@/domain/types";
+import { shiftPeriod } from "@/domain/rules/payroll";
 
 export function periodLabel(period: string, locale: "tr" | "en") {
   const [y, m] = period.split("-").map(Number);
@@ -20,6 +21,24 @@ async function crewUserId(crewId: string) {
 export async function publishPayslips(drafts: PayslipDraft[], by: string) {
   const repos = getRepositories();
   const now = new Date().toISOString();
+  // Gemi hesaplarına toplu liste bildirimi (gemi başına bir kez)
+  const users = await repos.users.list();
+  const vesselIds = [...new Set(drafts.map((d) => d.vesselId))];
+  for (const vid of vesselIds) {
+    const vu = users.find((u) => u.role === "vessel" && u.vesselId === vid && u.active !== false);
+    const period = drafts.find((d) => d.vesselId === vid)!.period;
+    if (vu)
+      await repos.notifications.create({
+        userId: vu.id,
+        type: "payroll",
+        title: { tr: `${PERIOD_TR(period)} maaş listesi yayınlandı`, en: `${PERIOD_EN(period)} payroll list published` },
+        body: {
+          tr: "Personelin alacakları, kesinti ve eklentileri Maaş listesinde. Her personel kendi bordrosunu teyit edecek.",
+          en: "Each seafarer's pay, deductions and additions are in the payroll list. Every seafarer confirms their own payslip.",
+        },
+        link: "/office/onboardCash",
+      });
+  }
   for (const d of drafts) {
     await repos.payroll.createPayslip({ ...d, publishedAt: now, publishedBy: by });
     const userId = await crewUserId(d.crewId);
@@ -28,7 +47,10 @@ export async function publishPayslips(drafts: PayslipDraft[], by: string) {
         userId,
         type: "payroll",
         title: { tr: "Bordronuz yayınlandı", en: "Your payslip was published" },
-        body: { tr: `${PERIOD_TR(d.period)} bordronuz Cüzdan ekranında.`, en: `Your ${PERIOD_EN(d.period)} payslip is in your Wallet.` },
+        body: {
+          tr: `${PERIOD_TR(d.period)} bordronuz Cüzdan ekranında. Kontrol edip "Maaşımda eksik olmadığını teyit ederim" deyin.`,
+          en: `Your ${PERIOD_EN(d.period)} payslip is in your Wallet. Check it and confirm nothing is missing.`,
+        },
         link: "/portal/wallet",
       });
   }
@@ -93,4 +115,62 @@ export async function addPayrollItem(item: Omit<PayrollItem, "id" | "createdAt">
 export async function removePayrollItem(id: string) {
   await getRepositories().payroll.removeItem(id);
   notifyDataChanged();
+}
+
+/** "Maaşımda eksik olmadığını teyit ederim" (personel kendisi ya da ofis personel adına) */
+export async function confirmPayslip(slip: Payslip, by: User) {
+  const repos = getRepositories();
+  const office = by.role !== "crew";
+  await repos.payroll.updatePayslip(slip.id, { crewConfirm: { at: new Date().toISOString(), by: office ? "office" : "crew", byName: by.fullName } });
+  if (office) {
+    const userId = await crewUserId(slip.crewId);
+    if (userId)
+      await repos.notifications.create({
+        userId,
+        type: "payroll",
+        title: { tr: "Bordronuz adınıza teyit edildi", en: "Your payslip was confirmed on your behalf" },
+        body: {
+          tr: `${PERIOD_TR(slip.period)} bordronuz ofis tarafından teyit edildi.`,
+          en: `Your ${PERIOD_EN(slip.period)} payslip was confirmed by the office.`,
+        },
+        link: "/portal/wallet",
+      });
+  }
+  notifyDataChanged();
+}
+
+export async function undoConfirm(slip: Payslip) {
+  await getRepositories().payroll.updatePayslip(slip.id, { crewConfirm: undefined });
+  notifyDataChanged();
+}
+
+/**
+ * Gemide verilen avans / slopchest: o ayın maaşından otomatik kesilir.
+ * O ayın bordrosu yayınlandıysa bir sonraki aya aktarılır. Dönen değer: kesileceği ay.
+ */
+export async function addOnboardItem(
+  input: { crewId: string; type: "advance" | "slopchest"; date: string; amount: number; currency: PayrollItem["currency"]; description: string },
+  by: User,
+) {
+  const repos = getRepositories();
+  let period = input.date.slice(0, 7);
+  for (let i = 0; i < 12; i++) {
+    const slips = await repos.payroll.listPayslips({ crewId: input.crewId, period });
+    if (!slips.length) break;
+    period = shiftPeriod(period, 1);
+  }
+  await repos.payroll.createItem({ ...input, period, createdBy: by.fullName, createdByUserId: by.id, vesselId: by.vesselId });
+  const userId = await crewUserId(input.crewId);
+  const amount = new Intl.NumberFormat("tr-TR", { style: "currency", currency: input.currency }).format(input.amount);
+  const what = input.type === "advance" ? { tr: "Nakit avans", en: "Cash advance" } : { tr: "Slopchest", en: "Slopchest" };
+  if (userId)
+    await repos.notifications.create({
+      userId,
+      type: "payroll",
+      title: { tr: `${what.tr}: ${amount}`, en: `${what.en}: ${amount}` },
+      body: { tr: `${PERIOD_TR(period)} maaşınızdan kesilecek.`, en: `Will be deducted from your ${PERIOD_EN(period)} pay.` },
+      link: "/portal/wallet",
+    });
+  notifyDataChanged();
+  return period;
 }

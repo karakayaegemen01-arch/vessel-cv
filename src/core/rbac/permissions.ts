@@ -18,6 +18,7 @@ export type Permission =
   | "ism.manage"
   | "documents.approve"
   | "payroll.manage"
+  | "payroll.onboard" // gemide verilen avans ve slopchest girişi (yalnızca gemi hesabı)
   | "appraisals.write"
   | "qms.manage"
   | "qms.view" // QMS dokümanlarını görme (gemi: okuyup onaylama)
@@ -68,6 +69,7 @@ const MATRIX: Record<Role, Permission[] | "*"> = {
     "ism.manage",
     "appraisals.write",
     "reports.export",
+    "payroll.onboard",
     "qms.view",
     "inbox.use",
   ],
@@ -77,7 +79,13 @@ const MATRIX: Record<Role, Permission[] | "*"> = {
 export function can(role: Role, permission: Permission): boolean {
   const granted = MATRIX[role];
   if (granted === "*")
-    return permission !== "portal.use" && permission !== "crewchange.request" && permission !== "expenses.submit" && permission !== "contracts.sign";
+    return (
+      permission !== "portal.use" &&
+      permission !== "crewchange.request" &&
+      permission !== "expenses.submit" &&
+      permission !== "contracts.sign" &&
+      permission !== "payroll.onboard"
+    );
   return granted.includes(permission);
 }
 
