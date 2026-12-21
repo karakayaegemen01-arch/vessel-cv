@@ -184,18 +184,104 @@ export interface TravelExpense {
   createdAt: string;
 }
 
-/** Maaş hesabına eklenecek kalemler (Faz 5 bordro modülü bunları kullanır) */
+/** Bordro ek kalemleri: eklemeler (yol masrafı, ikramiye, ek mesai, diğer) ve kesintiler (gemide nakit avans, kesinti) */
+export type PayrollItemType = "travel_expense" | "bonus" | "overtime" | "other" | "advance" | "deduction";
+export const PAYROLL_DEDUCTION_TYPES: PayrollItemType[] = ["advance", "deduction"];
+
+/** Maaş hesabına eklenecek kalemler (onaylı masraflar otomatik, diğerleri ofis tarafından girilir) */
 export interface PayrollItem {
   id: string;
   crewId: string;
-  type: "travel_expense";
+  type: PayrollItemType;
   /** YYYY-MM: hangi ayın maaşına eklenecek */
   period: string;
   amount: number;
   currency: "USD" | "EUR" | "TRY";
   description: string;
   sourceExpenseId?: string;
+  createdBy?: string;
   createdAt: string;
+}
+
+export type PaymentStatus = "scheduled" | "paid" | "failed";
+
+export interface PayslipLine {
+  kind: "earning" | "addition" | "deduction";
+  /** Çeviri anahtarı (payroll.line.*) veya serbest açıklama */
+  code: string;
+  label?: string;
+  amount: number;
+  currency: "USD" | "EUR" | "TRY";
+  payrollItemId?: string;
+}
+
+/** Aylık bordro (yayınlanınca dondurulur; personel yalnızca yayınlananları görür) */
+export interface Payslip {
+  id: string;
+  crewId: string;
+  /** YYYY-MM */
+  period: string;
+  vesselId: string;
+  rankId: string;
+  contractId?: string;
+  currency: "USD" | "EUR";
+  monthlyWage: number;
+  /** Bordroya giren gemi günü (tam ay = 30) */
+  days: number;
+  signOn: string;
+  signOff: string;
+  lines: PayslipLine[];
+  gross: number;
+  deductions: number;
+  net: number;
+  /** Kontrat para biriminden farklı kalemler (ör. EUR yol masrafı) ayrıca ödenir */
+  otherCurrency: { currency: "USD" | "EUR" | "TRY"; amount: number }[];
+  allotment?: {
+    recipientName: string;
+    bankName: string;
+    iban: string;
+    percent: number;
+    amount: number;
+    status: PaymentStatus;
+    paidAt?: string;
+    reference?: string;
+    note?: string;
+  };
+  /** Personelin kendi hesabına gönderilecek kısım */
+  toCrew: { amount: number; bankName?: string; iban?: string; status: PaymentStatus; paidAt?: string; reference?: string; note?: string };
+  /** Şirketin kendi bordro dosyası (isteğe bağlı) */
+  file?: AttachedFile;
+  publishedAt: string;
+  publishedBy: string;
+}
+
+export type AppraisalCriterion = "knowledge" | "performance" | "safety" | "teamwork" | "leadership" | "discipline" | "communication" | "adaptability";
+export type AppraisalReason = "sign_off" | "periodic" | "promotion" | "special";
+export type AppraisalRecommendation = "promote" | "re_employ" | "not_recommended";
+
+/** Performans değerlendirmesi (gemi hesabı veya ofis doldurur; personel okuyup görüşünü ekler) */
+export interface Appraisal {
+  id: string;
+  crewId: string;
+  vesselId: string;
+  rankId: string;
+  assignmentId?: string;
+  reason: AppraisalReason;
+  periodFrom: string;
+  periodTo: string;
+  /** 1-5; 0 = uygulanamaz */
+  scores: Record<AppraisalCriterion, number>;
+  overall: number;
+  recommendation: AppraisalRecommendation;
+  strengths?: string;
+  improvements?: string;
+  training?: string;
+  evaluatorName: string;
+  evaluatorRole: "master" | "office";
+  createdByUserId: string;
+  createdAt: string;
+  crewAck?: { at: string; comment?: string };
+  officeNote?: { note: string; by: string; at: string };
 }
 
 export type IsmPeriod = "weekly" | "monthly" | "quarterly" | "voyage";
@@ -411,6 +497,8 @@ export interface Message {
   file?: AttachedFile;
   createdAt: string;
   readAt: string | null;
+  /** Çevrimdışıyken yazıldı, bağlantı gelince gönderilecek */
+  queued?: boolean;
 }
 
 export type ComplaintCategory = "safety" | "harassment" | "food" | "work_hours" | "management" | "other";
@@ -455,9 +543,11 @@ export interface CrewRequest {
   masterReason?: MasterRequestReason;
   respondedAt?: string;
   respondedBy?: string;
+  /** Çevrimdışıyken oluşturuldu, bağlantı gelince gönderilecek */
+  queued?: boolean;
 }
 
-export type NotificationType = "document" | "flight" | "request" | "announcement" | "contract" | "message" | "qms" | "complaint";
+export type NotificationType = "document" | "flight" | "request" | "announcement" | "contract" | "message" | "qms" | "complaint" | "payroll" | "appraisal";
 
 export interface AppNotification {
   id: string;

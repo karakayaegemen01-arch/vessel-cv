@@ -76,6 +76,7 @@ export const PORTAL_NAV: PortalNavItem[] = [
   { key: "home", icon: Home, phase: 1, bottom: true },
   { key: "assignments", icon: Briefcase, phase: 3, bottom: true },
   { key: "wallet", icon: Wallet, phase: 5, bottom: true },
+  { key: "appraisals", icon: Star, phase: 5, bottom: false },
   { key: "expenses", icon: Receipt, phase: 2, bottom: false },
   { key: "myContract", icon: FileSignature, phase: 2, bottom: false },
   { key: "documents", icon: FileText, phase: 3, bottom: true },
@@ -91,4 +92,4 @@ export const MORE_ICON = MoreHorizontal;
 export const BRAND_ICON = Anchor;
 
 /** Tamamlanan son faz: menüde bundan sonraki modüller "F3, F5…" etiketiyle gösterilir */
-export const CURRENT_PHASE = 4;
+export const CURRENT_PHASE = 5;

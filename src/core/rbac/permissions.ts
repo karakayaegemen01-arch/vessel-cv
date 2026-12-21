@@ -51,6 +51,7 @@ const MATRIX: Record<Role, Permission[] | "*"> = {
     "requests.manage",
     "inbox.use",
     "reports.export",
+    "appraisals.write",
   ],
   // Gemi hesabı (eski "Kaptan" rolü): kişiye değil gemiye bağlıdır, yalnızca kendi gemisinin verisini görür.
   // Kişisel işlemler (kendi masrafı, kendi kontratı, kendi belgeleri) burada yok: kaptan bunları kendi personel hesabından yapar.
@@ -66,6 +67,7 @@ const MATRIX: Record<Role, Permission[] | "*"> = {
     "crewchange.request",
     "ism.manage",
     "appraisals.write",
+    "reports.export",
     "qms.view",
     "inbox.use",
   ],

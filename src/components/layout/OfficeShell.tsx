@@ -13,6 +13,7 @@ import { can, isOfficeRole } from "@/core/rbac/permissions";
 import { cn } from "@/lib/utils";
 import { CURRENT_PHASE, NAV_GROUP_LABELS, OFFICE_NAV, type NavItem } from "./nav-config";
 import { TopBar } from "./TopBar";
+import { OfflineBanner } from "@/components/pwa/OfflineBanner";
 
 const GROUPS: NavItem["group"][] = ["operations", "finance", "communication", "system"];
 
@@ -88,6 +89,7 @@ export function OfficeShell({ children }: { children: ReactNode }) {
   return (
     <div className="min-h-screen">
       <TopBar />
+      <OfflineBanner />
       <div className="flex">
         <aside className="sticky top-14 hidden h-[calc(100vh-3.5rem)] w-60 shrink-0 flex-col overflow-y-auto bg-ink md:flex">
           {ready && <SideNav />}

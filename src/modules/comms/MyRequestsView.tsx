@@ -58,6 +58,7 @@ export function MyRequestsView() {
                 </p>
               </div>
               <RequestStatusBadge status={r.status} />
+              {r.queued && <span className="text-xs font-semibold text-muted-foreground">{t("pwa.queued")}</span>}
             </div>
             <p className="mt-2 text-sm">{r.note}</p>
             {r.responseNote && (

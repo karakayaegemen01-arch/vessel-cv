@@ -14,6 +14,8 @@ import type {
   IsmDocument,
   Message,
   PayrollItem,
+  Payslip,
+  Appraisal,
   QmsDocument,
   Rank,
   SeaServiceRecord,
@@ -98,6 +100,24 @@ export interface ITravelRepository {
 export interface IPayrollRepository {
   listItems(filter?: { crewId?: string; period?: string }): Promise<PayrollItem[]>;
   createItem(item: Omit<PayrollItem, "id" | "createdAt">): Promise<PayrollItem>;
+  removeItem(id: string): Promise<void>;
+  listPayslips(filter?: { crewId?: string; period?: string }): Promise<Payslip[]>;
+  createPayslip(slip: Omit<Payslip, "id">): Promise<Payslip>;
+  updatePayslip(id: string, patch: Partial<Omit<Payslip, "id">>): Promise<Payslip>;
+  removePayslip(id: string): Promise<void>;
+}
+
+export interface IAppraisalRepository {
+  list(filter?: { crewId?: string; vesselId?: string }): Promise<Appraisal[]>;
+  create(a: Omit<Appraisal, "id" | "createdAt">): Promise<Appraisal>;
+  update(id: string, patch: Partial<Omit<Appraisal, "id">>): Promise<Appraisal>;
+}
+
+/** Çevrimdışıyken yazılan mesaj ve talepler (bağlantı gelince gönderilir) */
+export interface IOutboxRepository {
+  pendingCount(): Promise<number>;
+  /** Bekleyenleri gönderir, gönderilen sayısını döner */
+  flush(): Promise<number>;
 }
 
 export interface IIsmRepository {
@@ -161,6 +181,8 @@ export interface Repositories {
   travel: ITravelRepository;
   ism: IIsmRepository;
   payroll: IPayrollRepository;
+  appraisals: IAppraisalRepository;
+  outbox: IOutboxRepository;
   announcements: IAnnouncementRepository;
   qms: IQmsRepository;
   messages: IMessageRepository;

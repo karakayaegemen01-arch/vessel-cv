@@ -1,10 +1,10 @@
 // Mock veritabanı: seed verisini tarayıcıda localStorage'a yazar,
-// böylece sayfa yenilense de veri korunur. (Offline senkron katmanı Faz 5'te
-// IndexedDB'ye taşınacak; repository arayüzleri değişmeyecek.)
+// böylece sayfa yenilense de veri korunur ve internet yokken de çalışır. (Faz 6'da Supabase'e
+// taşınacak; repository arayüzleri değişmeyecek.)
 import { buildSeed, type SeedData } from "@/data/seed";
 import { storageGet, storageRemove, storageSet } from "@/lib/storage";
 
-const STORAGE_KEY = "vessel-cv:db:v18";
+const STORAGE_KEY = "vessel-cv:db:v19";
 
 let memory: SeedData | null = null;
 

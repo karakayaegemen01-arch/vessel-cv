@@ -21,6 +21,11 @@ function trackingCode() {
   return `SK-${part()}-${part()}`;
 }
 
+/** Tarayıcı çevrimdışı mı (çevrimdışı yazılanlar kuyruğa alınır) */
+function offline() {
+  return typeof navigator !== "undefined" && navigator.onLine === false;
+}
+
 function insert<T extends { id: string }>(rows: T[], row: T): Promise<T> {
   rows.push(row);
   persist();
@@ -149,6 +154,52 @@ export function createMockRepositories(): Repositories {
         db.payrollItems = db.payrollItems ?? [];
         return insert(db.payrollItems, { ...input, id: newId("pi"), createdAt: new Date().toISOString() });
       },
+      removeItem: (id) => removeFrom(getDb().payrollItems, id),
+      listPayslips: (filter) =>
+        delay(
+          (getDb().payslips ?? [])
+            .filter((p) => (!filter?.crewId || p.crewId === filter.crewId) && (!filter?.period || p.period === filter.period))
+            .sort((a, b) => b.period.localeCompare(a.period)),
+        ),
+      createPayslip: (input) => {
+        const db = getDb();
+        db.payslips = db.payslips ?? [];
+        return insert(db.payslips, { ...input, id: newId("ps") });
+      },
+      updatePayslip: async (id, patch) => delay(patchIn(getDb().payslips, id, patch, "Payslip")),
+      removePayslip: (id) => removeFrom(getDb().payslips, id),
+    },
+    appraisals: {
+      list: (filter) =>
+        delay(
+          (getDb().appraisals ?? [])
+            .filter((a) => (!filter?.crewId || a.crewId === filter.crewId) && (!filter?.vesselId || a.vesselId === filter.vesselId))
+            .sort((a, b) => b.periodTo.localeCompare(a.periodTo) || b.createdAt.localeCompare(a.createdAt)),
+        ),
+      create: (input) => {
+        const db = getDb();
+        db.appraisals = db.appraisals ?? [];
+        return insert(db.appraisals, { ...input, id: newId("ap"), createdAt: new Date().toISOString() });
+      },
+      update: async (id, patch) => delay(patchIn(getDb().appraisals, id, patch, "Appraisal")),
+    },
+    outbox: {
+      pendingCount: async () => {
+        const db = getDb();
+        return delay((db.messages ?? []).filter((m) => m.queued).length + db.requests.filter((r) => r.queued).length, 0);
+      },
+      flush: async () => {
+        const db = getDb();
+        let n = 0;
+        for (const row of [...(db.messages ?? []), ...db.requests]) {
+          if (row.queued) {
+            delete row.queued;
+            n += 1;
+          }
+        }
+        if (n) persist();
+        return delay(n, 0);
+      },
     },
     ism: {
       list: (filter) =>
@@ -195,7 +246,7 @@ export function createMockRepositories(): Repositories {
       create: (input) => {
         const db = getDb();
         db.messages = db.messages ?? [];
-        return insert(db.messages, { ...input, id: newId("msg"), createdAt: new Date().toISOString(), readAt: null });
+        return insert(db.messages, { ...input, id: newId("msg"), createdAt: new Date().toISOString(), readAt: null, ...(offline() ? { queued: true } : {}) });
       },
       markRead: async (crewId, readerIsOffice) => {
         const now = new Date().toISOString();
@@ -238,7 +289,7 @@ export function createMockRepositories(): Repositories {
             .sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
         ),
       create: async (input) => {
-        const request = { ...input, id: newId("rq"), status: "open" as const, createdAt: new Date().toISOString() };
+        const request = { ...input, id: newId("rq"), status: "open" as const, createdAt: new Date().toISOString(), ...(offline() ? { queued: true } : {}) };
         getDb().requests.push(request);
         persist();
         return delay(request);

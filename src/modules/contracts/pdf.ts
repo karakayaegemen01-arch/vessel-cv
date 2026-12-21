@@ -5,6 +5,7 @@
 // jsPDF saf JS'dir (WebContainers uyumlu). Türkçe karakterler için Noto Sans gömülür.
 import type { jsPDF as JsPDF } from "jspdf";
 import { COMPANY } from "@/core/config";
+import { setupFonts } from "@/lib/pdf/kit";
 import type { Assignment, Contract, CrewDocument, CrewMember, Rank, Vessel } from "@/domain/types";
 import { ANNEX } from "./annexTemplate";
 import { contractBreakdown, GT_OVERTIME_HOURS } from "./wage";
@@ -21,28 +22,6 @@ export interface ContractPdfData {
   original?: Contract;
   /** Düzenlenme tarihi (varsayılan: bugün) */
   issueDate?: string;
-}
-
-let fontCache: { regular: string; bold: string } | null = null;
-
-async function toBase64(url: string) {
-  const buf = await (await fetch(url)).arrayBuffer();
-  let binary = "";
-  const bytes = new Uint8Array(buf);
-  for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
-  return btoa(binary);
-}
-
-async function setupFonts(doc: JsPDF) {
-  if (!fontCache) {
-    const [regular, bold] = await Promise.all([toBase64("/fonts/NotoSans-Regular.ttf"), toBase64("/fonts/NotoSans-Bold.ttf")]);
-    fontCache = { regular, bold };
-  }
-  doc.addFileToVFS("NotoSans-Regular.ttf", fontCache.regular);
-  doc.addFont("NotoSans-Regular.ttf", "Noto", "normal");
-  doc.addFileToVFS("NotoSans-Bold.ttf", fontCache.bold);
-  doc.addFont("NotoSans-Bold.ttf", "Noto", "bold");
-  doc.setFont("Noto", "normal");
 }
 
 /* ------------------------------------------------------------------ */

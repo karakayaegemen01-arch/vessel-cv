@@ -1,7 +1,20 @@
 "use client";
 
 import Link from "next/link";
-import { BookOpenCheck, CheckCheck, EyeOff, FileWarning, Megaphone, MessageSquare, Plane, Send, FileSignature, type LucideIcon } from "lucide-react";
+import {
+  BookOpenCheck,
+  CheckCheck,
+  EyeOff,
+  FileWarning,
+  Megaphone,
+  MessageSquare,
+  Plane,
+  Send,
+  FileSignature,
+  Star,
+  Wallet,
+  type LucideIcon,
+} from "lucide-react";
 import { Loading } from "@/components/shared/Loading";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -17,6 +30,8 @@ const icons: Record<NotificationType, { icon: LucideIcon; tone: string }> = {
   announcement: { icon: Megaphone, tone: "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300" },
   contract: { icon: FileSignature, tone: "bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300" },
   message: { icon: MessageSquare, tone: "bg-sky-100 text-sky-700 dark:bg-sky-900/40 dark:text-sky-300" },
+  payroll: { icon: Wallet, tone: "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300" },
+  appraisal: { icon: Star, tone: "bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300" },
   qms: { icon: BookOpenCheck, tone: "bg-violet-100 text-violet-700 dark:bg-violet-900/40 dark:text-violet-300" },
   complaint: { icon: EyeOff, tone: "bg-slate-200 text-slate-700 dark:bg-slate-800 dark:text-slate-300" },
 };

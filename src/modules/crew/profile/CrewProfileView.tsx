@@ -14,8 +14,9 @@ import { crewSailedOn, displayStatus } from "@/domain/rules/crew";
 import { cn } from "@/lib/utils";
 import { AddressTab, BankTab, ContractsTab, DocumentsTab, PersonalTab, SeaServiceTab } from "./tabs";
 import { useCrewProfile } from "./useCrewProfile";
+import { AppraisalsTab } from "@/modules/appraisals/AppraisalsTab";
 
-type TabKey = "personal" | "address" | "bank" | "seaService" | "documents" | "contracts";
+type TabKey = "personal" | "address" | "bank" | "seaService" | "documents" | "contracts" | "appraisals";
 
 export function CrewProfileView({ crewId }: { crewId: string }) {
   const { t, locale } = useI18n();
@@ -32,7 +33,7 @@ export function CrewProfileView({ crewId }: { crewId: string }) {
   const showBank = can(role, "contracts.manage");
   const showWage = can(role, "crew.sensitive");
   const rank = data.ranks.find((r) => r.id === m.rankId);
-  const tabs: TabKey[] = ["personal", "address", ...(showBank ? (["bank"] as const) : []), "seaService", "documents", "contracts"];
+  const tabs: TabKey[] = ["personal", "address", ...(showBank ? (["bank"] as const) : []), "seaService", "documents", "contracts", "appraisals"];
 
   return (
     <>
@@ -84,6 +85,7 @@ export function CrewProfileView({ crewId }: { crewId: string }) {
       {tab === "seaService" && <SeaServiceTab data={data} canEdit={canEdit} />}
       {tab === "documents" && <DocumentsTab data={data} />}
       {tab === "contracts" && <ContractsTab data={data} showWage={showWage} />}
+      {tab === "appraisals" && <AppraisalsTab member={m} ranks={data.ranks} vessels={data.vessels} />}
     </>
   );
 }

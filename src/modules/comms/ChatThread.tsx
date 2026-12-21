@@ -70,6 +70,7 @@ export function ChatThread({ crewId, viewerIsOffice, className }: { crewId: stri
                   {mine && viewerIsOffice && m.fromName !== user.fullName && `${m.fromName} · `}
                   {formatDateTime(m.createdAt, locale)}
                   {mine && m.readAt && <CheckCheck className="h-3 w-3" aria-label={t("inbox.read")} />}
+                  {m.queued && <span className="font-semibold">• {t("pwa.queued")}</span>}
                 </p>
               </div>
             </div>

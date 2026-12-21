@@ -5,12 +5,13 @@ import { ChevronRight } from "lucide-react";
 import { PORTAL_NAV } from "@/components/layout/nav-config";
 import { Card } from "@/components/ui/card";
 import { useI18n } from "@/core/i18n/I18nProvider";
+import { InstallCard } from "@/components/pwa/InstallCard";
 
 export function PortalMoreView() {
   const { t } = useI18n();
   return (
     <>
-      <h1 className="mb-4 text-xl font-semibold">{t("portal.moreTitle")}</h1>
+      <h1 className="mb-4 text-2xl font-bold">{t("portal.moreTitle")}</h1>
       <Card>
         <ul className="divide-y">
           {PORTAL_NAV.filter((i) => !i.bottom).map((item) => {
@@ -27,6 +28,9 @@ export function PortalMoreView() {
           })}
         </ul>
       </Card>
+      <div className="mt-4">
+        <InstallCard />
+      </div>
     </>
   );
 }

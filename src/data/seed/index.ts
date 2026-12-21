@@ -17,6 +17,9 @@ import type {
   IsmDocument,
   Message,
   PayrollItem,
+  Payslip,
+  Appraisal,
+  AppraisalCriterion,
   QmsDocument,
   Complaint,
   SeaServiceRecord,
@@ -25,6 +28,7 @@ import type {
   Vessel,
 } from "@/domain/types";
 import { hashPassword, sha256 } from "@/lib/sha256";
+import { computePeriod, currentPeriod, shiftPeriod } from "@/domain/rules/payroll";
 
 export interface SeedData {
   users: User[];
@@ -44,6 +48,8 @@ export interface SeedData {
   expenses: TravelExpense[];
   ism: IsmDocument[];
   payrollItems: PayrollItem[];
+  payslips: Payslip[];
+  appraisals: Appraisal[];
   qms: QmsDocument[];
   messages: Message[];
   complaints: Complaint[];
@@ -1191,6 +1197,169 @@ const payrollItems: PayrollItem[] = [
   },
 ];
 
+// Bordro ek kalemleri: gemide nakit avans, kantin (bond) kesintisi, ikramiye
+{
+  const cur = currentPeriod(new Date(day(0) + "T12:00:00"));
+  const prev = shiftPeriod(cur, -1);
+  const prev2 = shiftPeriod(cur, -2);
+  const extra: Omit<PayrollItem, "id" | "createdAt">[] = [
+    { crewId: "c03", type: "advance", period: prev2, amount: 300, currency: "USD", description: "Gemide nakit avans (Santos)" },
+    { crewId: "c03", type: "deduction", period: prev, amount: 42.5, currency: "USD", description: "Kantin (bond) alışverişi" },
+    { crewId: "c03", type: "advance", period: prev, amount: 200, currency: "USD", description: "Gemide nakit avans" },
+    { crewId: "c01", type: "bonus", period: prev, amount: 500, currency: "USD", description: "Sorunsuz vetting denetimi ikramiyesi" },
+    { crewId: "c06", type: "advance", period: prev, amount: 150, currency: "USD", description: "Gemide nakit avans" },
+    { crewId: "c03", type: "deduction", period: cur, amount: 18, currency: "USD", description: "Kantin (bond) alışverişi" },
+    { crewId: "c03", type: "advance", period: cur, amount: 250, currency: "USD", description: "Gemide nakit avans (Santos)" },
+    { crewId: "c09", type: "overtime", period: cur, amount: 120, currency: "USD", description: "Ek mesai: liman operasyonu (16 saat)" },
+    { crewId: "c12", type: "deduction", period: cur, amount: 35, currency: "USD", description: "Telefon kartı" },
+  ];
+  extra.forEach((e, i) => payrollItems.push({ ...e, id: `pi-x${i + 1}`, createdBy: "Selin Akın", createdAt: dateTime(-3, "11:00") }));
+}
+
+// Geçmiş iki ayın bordroları: yayınlandı ve ödendi (bu ayınki ofiste taslak olarak hesaplanır)
+const payslips: Payslip[] = [];
+{
+  const cur = currentPeriod(new Date(day(0) + "T12:00:00"));
+  [shiftPeriod(cur, -2), shiftPeriod(cur, -1)].forEach((period) => {
+    const drafts = computePeriod(period, { crew, assignments, contracts, ranks, items: payrollItems });
+    const [y, m] = period.split("-").map(Number);
+    const paidAt = `${shiftPeriod(period, 1)}-05T11:00:00`;
+    drafts.forEach((d, i) => {
+      const ref = (k: string) => `TRF${period.replace("-", "")}${k}${String(i + 1).padStart(3, "0")}`;
+      payslips.push({
+        ...d,
+        id: `ps-${period}-${d.crewId}`,
+        publishedAt: `${y}-${String(m).padStart(2, "0")}-28T10:00:00`,
+        publishedBy: "Selin Akın",
+        allotment: d.allotment ? { ...d.allotment, status: "paid", paidAt, reference: ref("A") } : undefined,
+        toCrew: { ...d.toCrew, status: "paid", paidAt, reference: ref("C") },
+      });
+    });
+  });
+}
+
+// Performans değerlendirmeleri
+const appraisals: Appraisal[] = [];
+{
+  const sc = (v: number[]): Record<AppraisalCriterion, number> => ({
+    knowledge: v[0],
+    performance: v[1],
+    safety: v[2],
+    teamwork: v[3],
+    leadership: v[4],
+    discipline: v[5],
+    communication: v[6],
+    adaptability: v[7],
+  });
+  const avg = (r: Record<AppraisalCriterion, number>) => {
+    const vals = Object.values(r).filter((x) => x > 0);
+    return Math.round((vals.reduce((a, b) => a + b, 0) / vals.length) * 10) / 10;
+  };
+  const byId = (id: string) => assignments.find((a) => a.id === id)!;
+  const rows: Omit<Appraisal, "id" | "overall" | "createdAt">[] = [
+    {
+      crewId: "c13",
+      vesselId: "v-ege",
+      rankId: "r-ce",
+      assignmentId: "a-h4",
+      reason: "sign_off",
+      periodFrom: byId("a-h4").signOnDate!,
+      periodTo: byId("a-h4").actualSignOffDate!,
+      scores: sc([5, 5, 5, 4, 5, 4, 4, 5]),
+      recommendation: "re_employ",
+      strengths: "Ana makine bakım planını eksiksiz yürüttü, makine dairesi ekibini iyi yönetti.",
+      improvements: "Rapor ve kayıtların zamanında ofise gönderilmesi.",
+      evaluatorName: "Kpt. Murat Demir",
+      evaluatorRole: "master",
+      createdByUserId: "u-v-ege",
+      crewAck: { at: dateTime(-45, "09:30"), comment: "Teşekkür ederim." },
+    },
+    {
+      crewId: "c16",
+      vesselId: "v-ege",
+      rankId: "r-ab",
+      assignmentId: "a-h8",
+      reason: "sign_off",
+      periodFrom: byId("a-h8").signOnDate!,
+      periodTo: byId("a-h8").actualSignOffDate!,
+      scores: sc([4, 4, 4, 4, 0, 4, 3, 4]),
+      recommendation: "re_employ",
+      strengths: "Güverte bakımında istekli ve dikkatli.",
+      improvements: "İngilizce iletişim (VHF / pilot iletişimi).",
+      training: "Maritime English kursu önerilir.",
+      evaluatorName: "Kpt. Murat Demir",
+      evaluatorRole: "master",
+      createdByUserId: "u-v-ege",
+    },
+    {
+      crewId: "c11",
+      vesselId: "v-ege",
+      rankId: "r-ab",
+      assignmentId: "a-h5",
+      reason: "sign_off",
+      periodFrom: byId("a-h5").signOnDate!,
+      periodTo: byId("a-h5").actualSignOffDate!,
+      scores: sc([3, 4, 3, 4, 0, 3, 3, 4]),
+      recommendation: "re_employ",
+      improvements: "Kişisel koruyucu donanım kullanımında daha dikkatli olmalı.",
+      evaluatorName: "Kpt. Murat Demir",
+      evaluatorRole: "master",
+      createdByUserId: "u-v-ege",
+    },
+    {
+      crewId: "c14",
+      vesselId: "v-anadolu",
+      rankId: "r-3o",
+      assignmentId: "a-h3",
+      reason: "sign_off",
+      periodFrom: byId("a-h3").signOnDate!,
+      periodTo: byId("a-h3").actualSignOffDate!,
+      scores: sc([5, 5, 5, 5, 4, 5, 4, 5]),
+      recommendation: "promote",
+      strengths: "Köprüüstü vardiyası ve ECDIS kullanımında çok başarılı. 2. Zabitliğe hazır.",
+      evaluatorName: "Kpt. Ahmet Yılmaz",
+      evaluatorRole: "master",
+      createdByUserId: "u-v-anadolu",
+    },
+    {
+      crewId: "c17",
+      vesselId: "v-ege",
+      rankId: "r-cook",
+      assignmentId: "a-h9",
+      reason: "sign_off",
+      periodFrom: byId("a-h9").signOnDate!,
+      periodTo: byId("a-h9").actualSignOffDate!,
+      scores: sc([2, 2, 3, 2, 0, 2, 3, 3]),
+      recommendation: "not_recommended",
+      improvements: "Kumanya stok takibi ve mutfak hijyeni kurallarına uyulmadı; mürettebattan şikayet geldi.",
+      evaluatorName: "Kpt. Murat Demir",
+      evaluatorRole: "master",
+      createdByUserId: "u-v-ege",
+      officeNote: { note: "Bir sonraki planlamada aşçı olarak önerilmeyecek.", by: "Selin Akın", at: dateTime(-140, "10:00") },
+    },
+    {
+      crewId: "c03",
+      vesselId: "v-anadolu",
+      rankId: "r-2o",
+      assignmentId: "a-c03",
+      reason: "periodic",
+      periodFrom: byId("a-c03").signOnDate!,
+      periodTo: day(-6),
+      scores: sc([4, 4, 5, 4, 4, 4, 4, 4]),
+      recommendation: "re_employ",
+      strengths: "Seyir planlaması ve harita düzeltmelerini düzenli yapıyor.",
+      improvements: "Genç tayfaların eğitiminde daha aktif rol alabilir.",
+      training: "ECDIS tip eğitimi (gemideki cihaz için).",
+      evaluatorName: "Kpt. Ahmet Yılmaz",
+      evaluatorRole: "master",
+      createdByUserId: "u-v-anadolu",
+    },
+  ];
+  rows.forEach((r, i) =>
+    appraisals.push({ ...r, id: `ap-${i + 1}`, overall: avg(r.scores), createdAt: r.periodTo + (r.reason === "periodic" ? "T15:00:00" : "T08:00:00") }),
+  );
+}
+
 // ISM evrakları: son fazda şirketin vereceği evrak listesiyle doldurulacak (şimdilik boş)
 const ism: IsmDocument[] = [];
 
@@ -1289,6 +1458,34 @@ notifications.push({
   link: "/portal/assignments",
 });
 
+notifications.push(
+  {
+    id: "nt-pay-1",
+    userId: "u-crew",
+    type: "payroll",
+    title: { tr: "Bordronuz yayınlandı", en: "Your payslip was published" },
+    body: {
+      tr: "Geçen ayın bordrosu Cüzdan ekranında. Ödeme hesabınıza gönderildi.",
+      en: "Last month's payslip is in your Wallet. Payment was sent to your account.",
+    },
+    createdAt: dateTime(-16, "10:00"),
+    readAt: null,
+    link: "/portal/wallet",
+  },
+  {
+    id: "nt-apr-1",
+    userId: "u-crew",
+    type: "appraisal",
+    title: { tr: "Yeni performans değerlendirmesi", en: "New performance appraisal" },
+    body: {
+      tr: "Kaptanınız dönemsel değerlendirmenizi doldurdu. Okuyup görüşünüzü ekleyebilirsiniz.",
+      en: "Your master completed your periodic appraisal. Read it and add your comment.",
+    },
+    createdAt: dateTime(-6, "15:00"),
+    readAt: null,
+    link: "/portal/appraisals",
+  },
+);
 ["u-admin", "u-crewing"].forEach((userId) => officeNotes.forEach((n, i) => notifications.push({ ...n, id: `nt-${userId}-${i + 1}`, userId })));
 masterNotes.forEach((n, i) => notifications.push({ ...n, id: `nt-u-v-anadolu-${i + 1}`, userId: "u-v-anadolu" }));
 
@@ -1429,6 +1626,8 @@ export function buildSeed(): SeedData {
     expenses,
     ism,
     payrollItems,
+    payslips,
+    appraisals,
     qms,
     messages,
     complaints,

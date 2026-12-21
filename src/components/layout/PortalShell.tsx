@@ -9,6 +9,7 @@ import { useI18n } from "@/core/i18n/I18nProvider";
 import { cn } from "@/lib/utils";
 import { MORE_ICON as More, PORTAL_NAV } from "./nav-config";
 import { TopBar } from "./TopBar";
+import { OfflineBanner } from "@/components/pwa/OfflineBanner";
 
 export function PortalShell({ children }: { children: ReactNode }) {
   const { ready, role } = useSession();
@@ -29,6 +30,7 @@ export function PortalShell({ children }: { children: ReactNode }) {
   return (
     <div className="min-h-screen pb-20 md:pb-0">
       <TopBar />
+      <OfflineBanner />
       <div className="mx-auto flex max-w-6xl">
         {/* Masaüstü: kenar menü */}
         <aside className="sticky top-14 hidden h-[calc(100vh-3.5rem)] w-56 shrink-0 border-r bg-card py-3 pr-3 md:block">
