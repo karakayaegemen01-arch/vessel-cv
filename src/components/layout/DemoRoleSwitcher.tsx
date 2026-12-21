@@ -36,9 +36,7 @@ export function DemoRoleSwitcher() {
             onClick={() => change(r)}
             className={cn(
               "rounded px-2.5 py-1 text-xs font-medium transition-colors",
-              r === role
-                ? "bg-ink text-ink-foreground dark:bg-foreground dark:text-background"
-                : "text-muted-foreground hover:bg-muted hover:text-foreground",
+              r === role ? "bg-ink text-ink-foreground dark:bg-foreground dark:text-background" : "text-muted-foreground hover:bg-muted hover:text-foreground",
             )}
           >
             {t(`roles.${r}`)}

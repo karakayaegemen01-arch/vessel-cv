@@ -301,6 +301,8 @@ export const tr = {
     onboardAt: "{vessel} · {n} gündür gemide",
   },
   auth: {
+    heroTitle: "Gemideki ve karadaki tüm mürettebat tek ekranda.",
+    heroText: "Crew change, kontratlar, belgeler ve masraflar; ofis, gemi ve mürettebat aynı yerde buluşur.",
     loginTitle: "Giriş yap",
     loginSubtitle: "Ofisin size verdiği telefon numarası ve şifre ile giriş yapın.",
     phone: "Telefon numarası",

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { AlertTriangle, CalendarClock, FileWarning, Send, Ship, Users, UserCheck } from "lucide-react";
 import type { ReactNode } from "react";
+import { SeaScene } from "@/components/brand/SeaScene";
 import { ExpiryChip } from "@/components/shared/ExpiryChip";
 import { Loading } from "@/components/shared/Loading";
 import { PageHeader } from "@/components/shared/PageHeader";
@@ -19,17 +20,27 @@ import { vesselScope } from "@/modules/scope";
 import { CrewChangeProgram } from "./CrewChangeProgram";
 import { DashboardGrid, type DashboardWidget } from "./DashboardGrid";
 
-function Kpi({ icon, label, value, tone }: { icon: ReactNode; label: string; value: number; tone: string }) {
+/** Filo özeti: koyu bant, ufuk sahnesi ve büyük ince rakamlar */
+function FleetHero({ items }: { items: { label: string; value: number; warn?: boolean }[] }) {
   return (
-    <Card>
-      <CardContent className="flex items-center gap-3">
-        <span className={`flex h-10 w-10 items-center justify-center rounded-md ${tone}`}>{icon}</span>
-        <div>
-          <p className="text-2xl font-semibold leading-none">{value}</p>
-          <p className="mt-1 text-xs text-muted-foreground">{label}</p>
-        </div>
-      </CardContent>
-    </Card>
+    <div className="relative overflow-hidden rounded-sm bg-ink text-ink-foreground">
+      <div className="pointer-events-none absolute inset-y-0 right-0 hidden w-[36%] md:block">
+        <SeaScene />
+        <div className="absolute inset-0 bg-gradient-to-r from-ink via-transparent to-transparent" />
+      </div>
+      <div className="relative grid grid-cols-2 md:w-[64%] md:grid-cols-4">
+        {items.map((it, i) => (
+          <div
+            key={i}
+            className={`px-5 py-5 ${i % 2 ? "border-l border-white/10" : ""} ${i >= 2 ? "border-t border-white/10 md:border-t-0" : ""} ${i === 2 ? "md:border-l" : ""}`}
+          >
+            <p className={`font-display text-5xl font-light leading-none tabular-nums ${it.warn && it.value > 0 ? "text-primary" : ""}`}>{it.value}</p>
+            <p className="mt-2 text-sm text-ink-muted">{it.label}</p>
+          </div>
+        ))}
+      </div>
+      <div className="absolute inset-x-0 bottom-0 h-[3px] bg-primary" />
+    </div>
   );
 }
 
@@ -91,32 +102,17 @@ export function DashboardView() {
       title: t("dashLayout.w.kpis"),
       wide: true,
       node: (
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          <Kpi
-            icon={<Ship className="h-5 w-5" />}
-            label={t("dashboard.kpiVessels")}
-            value={vessels.length}
-            tone="bg-sky-100 text-sky-700 dark:bg-sky-900/40 dark:text-sky-300"
-          />
-          <Kpi
-            icon={<Users className="h-5 w-5" />}
-            label={t("dashboard.kpiOnboard")}
-            value={onboard.length}
-            tone="bg-indigo-100 text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-300"
-          />
-          <Kpi
-            icon={<UserCheck className="h-5 w-5" />}
-            label={scope ? t("dashboard.plannedJoins") : t("dashboard.kpiOnLeave")}
-            value={scope ? planned.length : data.crew.filter((c) => c.status === "on_leave" || c.status === "available").length}
-            tone="bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300"
-          />
-          <Kpi
-            icon={<FileWarning className="h-5 w-5" />}
-            label={t("dashboard.kpiExpiring")}
-            value={radarDocs.length}
-            tone="bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300"
-          />
-        </div>
+        <FleetHero
+          items={[
+            { label: t("dashboard.kpiVessels"), value: vessels.length },
+            { label: t("dashboard.kpiOnboard"), value: onboard.length },
+            {
+              label: scope ? t("dashboard.plannedJoins") : t("dashboard.kpiOnLeave"),
+              value: scope ? planned.length : data.crew.filter((c) => c.status === "on_leave" || c.status === "available").length,
+            },
+            { label: t("dashboard.kpiExpiring"), value: radarDocs.length, warn: true },
+          ]}
+        />
       ),
     },
     {
@@ -222,7 +218,7 @@ export function DashboardView() {
             )}
             {planned.length > 0 && (
               <div className="mt-3 border-t pt-3">
-                <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">{t("dashboard.plannedJoins")}</p>
+                <p className="mb-2 text-sm font-semibold text-muted-foreground">{t("dashboard.plannedJoins")}</p>
                 {planned.map((a) => (
                   <p key={a.id} className="text-sm">
                     {crewName(a.crewId)} · {rankCode(a.rankId)} → {vesselById.get(a.vesselId)?.name} ({formatDate(a.signOnDate, locale)})

@@ -303,6 +303,8 @@ export const en: Messages = {
     onboardAt: "{vessel} · {n} days onboard",
   },
   auth: {
+    heroTitle: "Every seafarer, on board and ashore, on one screen.",
+    heroText: "Crew changes, contracts, documents and expenses: office, vessel and crew meet in one place.",
     loginTitle: "Sign in",
     loginSubtitle: "Use the phone number and password given by the office.",
     phone: "Phone number",

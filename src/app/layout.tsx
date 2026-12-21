@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import { Providers } from "@/core/providers";
 import "@fontsource-variable/inter";
+import "@fontsource-variable/quicksand";
 import "./globals.css";
 
 export const metadata: Metadata = {

@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { Menu, X } from "lucide-react";
 import { Loading } from "@/components/shared/Loading";
+import { SeaScene } from "@/components/brand/SeaScene";
 import { Button } from "@/components/ui/button";
 import { useForcePasswordChange, useSession } from "@/core/auth/session";
 import { useI18n } from "@/core/i18n/I18nProvider";
@@ -28,7 +29,7 @@ function SideNav({ onNavigate }: { onNavigate?: () => void }) {
         if (groupItems.length === 0) return null;
         return (
           <div key={group}>
-            <p className="mb-1.5 px-3 text-[10px] font-bold uppercase tracking-[0.14em] text-ink-muted">{t(NAV_GROUP_LABELS[group])}</p>
+            <p className="mb-1.5 px-4 font-display text-xs font-bold text-ink-muted">{t(NAV_GROUP_LABELS[group])}</p>
             <ul className="flex flex-col gap-0.5">
               {groupItems.map((item) => {
                 const href = `/office/${item.key}`;
@@ -88,7 +89,13 @@ export function OfficeShell({ children }: { children: ReactNode }) {
     <div className="min-h-screen">
       <TopBar />
       <div className="flex">
-        <aside className="sticky top-14 hidden h-[calc(100vh-3.5rem)] w-60 shrink-0 overflow-y-auto bg-ink md:block">{ready && <SideNav />}</aside>
+        <aside className="sticky top-14 hidden h-[calc(100vh-3.5rem)] w-60 shrink-0 flex-col overflow-y-auto bg-ink md:flex">
+          {ready && <SideNav />}
+          {/* Menünün dibinde ufuk çizgisi */}
+          <div className="mt-auto h-20 shrink-0 opacity-70">
+            <SeaScene ship={false} />
+          </div>
+        </aside>
 
         {mobileOpen && (
           <div className="fixed inset-0 z-40 md:hidden">

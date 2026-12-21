@@ -10,7 +10,7 @@ export function CardHeader({ className, ...props }: HTMLAttributes<HTMLDivElemen
 }
 
 export function CardTitle({ className, ...props }: HTMLAttributes<HTMLHeadingElement>) {
-  return <h3 className={cn("flex items-center gap-2 text-[13px] font-bold uppercase tracking-wide", className)} {...props} />;
+  return <h3 className={cn("flex items-center gap-2 font-display text-[15px] font-bold", className)} {...props} />;
 }
 
 export function CardContent({ className, ...props }: HTMLAttributes<HTMLDivElement>) {

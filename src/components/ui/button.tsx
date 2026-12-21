@@ -5,7 +5,7 @@ type Variant = "default" | "outline" | "ghost";
 type Size = "sm" | "md" | "icon";
 
 const variants: Record<Variant, string> = {
-  default: "bg-primary text-primary-foreground hover:brightness-95 active:brightness-90",
+  default: "cut-corner bg-primary text-primary-foreground hover:brightness-95 active:brightness-90",
   outline: "border border-foreground/25 bg-card hover:border-foreground/50 hover:bg-muted",
   ghost: "hover:bg-muted",
 };

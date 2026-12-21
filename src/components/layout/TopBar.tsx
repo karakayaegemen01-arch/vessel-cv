@@ -29,7 +29,7 @@ export function TopBar() {
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/brand/icon-192.png" alt="" className="h-8 w-8 shrink-0 rounded-sm sm:hidden" />
         <Logo className="hidden h-6 shrink-0 sm:inline-block md:h-7" />
-        <span className="hidden border-l pl-3 text-[11px] font-medium uppercase tracking-wider text-muted-foreground lg:block">{t("app.tagline")}</span>
+        <span className="hidden border-l pl-3 font-display text-sm font-semibold text-muted-foreground lg:block">{t("app.tagline")}</span>
       </Link>
 
       <div className="flex items-center gap-2">

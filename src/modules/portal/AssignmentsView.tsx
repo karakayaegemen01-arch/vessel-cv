@@ -172,7 +172,7 @@ export function AssignmentsView() {
               />
             </div>
             <div className="space-y-1.5">
-              <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{t("assign.byRank")}</p>
+              <p className="text-sm font-semibold text-muted-foreground">{t("assign.byRank")}</p>
               {byRank.map(([rankId, days]) => (
                 <div key={rankId} className="flex items-center gap-2 text-sm">
                   <span className="w-14 shrink-0 font-medium">{rankOf(rankId)?.code}</span>

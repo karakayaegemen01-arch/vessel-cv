@@ -1,5 +1,6 @@
 "use client";
 
+import { SeaScene } from "@/components/brand/SeaScene";
 import { FileWarning, Megaphone, Pin, Plane, Ship } from "lucide-react";
 import { useEffect } from "react";
 import { ExpiryChip } from "@/components/shared/ExpiryChip";
@@ -67,43 +68,50 @@ export function PortalHomeView() {
 
   return (
     <div className="space-y-4">
-      <h1 className="text-xl font-semibold">{t("portal.greeting", { name: data.member?.firstName ?? "" })}</h1>
+      <h1 className="text-2xl font-bold">{t("portal.greeting", { name: data.member?.firstName ?? "" })}</h1>
 
       {data.member && <ProfileCard member={data.member} rank={memberRank} contract={assignment ? contract : undefined} assignment={assignment} />}
 
       <Card className="overflow-hidden">
-        <div className="border-l-4 border-primary bg-ink p-4 text-white">
-          <p className="flex items-center gap-2 text-xs uppercase tracking-wide text-ink-muted">
-            <Ship className="h-3.5 w-3.5" />
-            {t("portal.activeContract")}
-          </p>
-          {contract ? (
-            <>
-              <p className="mt-2 text-lg font-semibold">{vessel?.name}</p>
-              <p className="text-sm text-ink-muted">
-                {rank?.code} · {rank?.name[locale]}
-              </p>
-              <div className="mt-4 flex items-end justify-between">
-                <div>
-                  <p className="text-4xl font-bold leading-none">{remaining}</p>
-                  <p className="text-xs text-ink-muted">{t("portal.remaining")}</p>
+        <div className="relative overflow-hidden bg-ink p-4 text-white">
+          <div className="pointer-events-none absolute inset-y-0 right-0 w-1/2 opacity-60">
+            <SeaScene ship={false} />
+            <div className="absolute inset-0 bg-gradient-to-r from-ink to-transparent" />
+          </div>
+          <div className="absolute inset-x-0 bottom-0 h-[3px] bg-primary" />
+          <div className="relative">
+            <p className="flex items-center gap-2 text-sm text-ink-muted">
+              <Ship className="h-3.5 w-3.5" />
+              {t("portal.activeContract")}
+            </p>
+            {contract ? (
+              <>
+                <p className="mt-2 font-display text-xl font-bold">{vessel?.name}</p>
+                <p className="text-sm text-ink-muted">
+                  {rank?.code} · {rank?.name[locale]}
+                </p>
+                <div className="mt-4 flex items-end justify-between">
+                  <div>
+                    <p className="font-display text-5xl font-light leading-none tabular-nums">{remaining}</p>
+                    <p className="text-xs text-ink-muted">{t("portal.remaining")}</p>
+                  </div>
+                  <div className="text-right text-xs text-ink-muted">
+                    <p>
+                      {t("portal.signOn")}: {formatDate(assignment?.signOnDate, locale)}
+                    </p>
+                    <p>
+                      {t("portal.contractEnds")}: {formatDate(contract.endDate, locale)}
+                    </p>
+                  </div>
                 </div>
-                <div className="text-right text-xs text-ink-muted">
-                  <p>
-                    {t("portal.signOn")}: {formatDate(assignment?.signOnDate, locale)}
-                  </p>
-                  <p>
-                    {t("portal.contractEnds")}: {formatDate(contract.endDate, locale)}
-                  </p>
+                <div className="mt-3 h-1.5 rounded-sm bg-white/20">
+                  <div className="h-1.5 rounded-sm bg-primary" style={{ width: `${progress}%` }} />
                 </div>
-              </div>
-              <div className="mt-3 h-1.5 rounded-sm bg-white/20">
-                <div className="h-1.5 rounded-sm bg-white" style={{ width: `${progress}%` }} />
-              </div>
-            </>
-          ) : (
-            <p className="mt-2 text-sm">{t("portal.noContract")}</p>
-          )}
+              </>
+            ) : (
+              <p className="mt-2 text-sm">{t("portal.noContract")}</p>
+            )}
+          </div>
         </div>
       </Card>
 

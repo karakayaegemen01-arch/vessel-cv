@@ -3,26 +3,30 @@
 @tailwind utilities;
 
 /*
- * Vessel CV görsel kimliği: logodaki antrasit (#404041) ve turuncu (#E96133).
- * Keskin köşeler (2–4 px), gölgesiz düz yüzeyler, net çizgiler ve yüksek kontrast.
+ * vesselcv.com görsel kimliği
+ * - Renkler logodan: antrasit #404041 ve turuncu #E96133.
+ * - Başlıklar Quicksand (logodaki yuvarlak geometrik harfler), metin ve veriler Inter.
+ * - Zemin bir deniz haritası gibi ince ızgaralı; köşeler keskin (2–4 px), gölge yok.
+ * - Ana düğmelerin sağ üst köşesi pahlı (kesik) — sitenin imza detayı.
  */
 @layer base {
   :root {
-    --background: 0 0% 96%;
+    --background: 30 8% 95%;
     --foreground: 240 2% 14%;
     --card: 0 0% 100%;
     --card-foreground: 240 2% 14%;
-    --muted: 0 0% 93%;
+    --muted: 30 6% 92%;
     --muted-foreground: 240 2% 38%;
     --primary: 15 81% 56%;
     --primary-foreground: 0 0% 100%;
     --accent: 15 85% 95%;
     --accent-foreground: 15 75% 36%;
-    --border: 0 0% 84%;
-    /* Logo antrasiti: kenar menü, başlık şeridi */
+    --border: 30 4% 83%;
     --ink: 240 1% 25%;
     --ink-foreground: 0 0% 100%;
     --ink-muted: 240 2% 72%;
+    --grid: 240 1% 25% / 0.05;
+    --grid-major: 240 1% 25% / 0.08;
   }
 
   .dark {
@@ -37,9 +41,11 @@
     --accent: 15 40% 17%;
     --accent-foreground: 15 90% 72%;
     --border: 240 2% 23%;
-    --ink: 240 3% 10%;
+    --ink: 240 3% 11%;
     --ink-foreground: 0 0% 95%;
     --ink-muted: 240 2% 62%;
+    --grid: 0 0% 100% / 0.025;
+    --grid-major: 0 0% 100% / 0.045;
   }
 
   * {
@@ -49,21 +55,33 @@
   body {
     @apply bg-background text-foreground antialiased;
     font-family: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
-    font-feature-settings: "cv11", "ss01";
+    /* Deniz haritası ızgarası: 24 px ince, 120 px kalın çizgiler */
+    background-image:
+      linear-gradient(hsl(var(--grid-major)) 1px, transparent 1px), linear-gradient(90deg, hsl(var(--grid-major)) 1px, transparent 1px),
+      linear-gradient(hsl(var(--grid)) 1px, transparent 1px), linear-gradient(90deg, hsl(var(--grid)) 1px, transparent 1px);
+    background-size:
+      120px 120px,
+      120px 120px,
+      24px 24px,
+      24px 24px;
+    background-attachment: fixed;
   }
 
   h1,
   h2,
   h3 {
-    @apply tracking-tight;
+    @apply font-display tracking-tight;
   }
 
-  /* Tablolar: net başlık satırı */
+  /* Tablolar: net, sade başlık satırı */
   thead {
-    @apply bg-muted/70;
+    @apply bg-muted/80;
   }
   th {
-    @apply text-[11px] font-semibold uppercase tracking-wider text-muted-foreground;
+    @apply text-xs font-semibold text-foreground/70;
+  }
+  th button {
+    font-weight: inherit;
   }
 
   :focus-visible {
@@ -71,11 +89,21 @@
   }
 }
 
-@layer base {
-  /* Sıralanabilir sütun başlıkları da aynı görünsün */
-  th button {
-    text-transform: inherit;
-    letter-spacing: inherit;
-    font-weight: inherit;
+@layer components {
+  /* İmza detayı: sağ üst köşesi pahlı düğme. Klavye odağında kesik kalkar ki odak halkası görünsün. */
+  .cut-corner {
+    clip-path: polygon(0 0, calc(100% - 9px) 0, 100% 9px, 100% 100%, 0 100%);
+  }
+  .cut-corner:focus-visible {
+    clip-path: none;
+  }
+
+  /* Harita ölçek çubuğu: sayfa başlığının altındaki ince çizgi ve tik işaretleri */
+  .scale-rule {
+    height: 7px;
+    background:
+      linear-gradient(hsl(var(--foreground) / 0.35), hsl(var(--foreground) / 0.35)) bottom / 100% 1px no-repeat,
+      repeating-linear-gradient(90deg, hsl(var(--foreground) / 0.35) 0 1px, transparent 1px 24px) bottom / 100% 4px no-repeat,
+      repeating-linear-gradient(90deg, hsl(var(--foreground) / 0.5) 0 1px, transparent 1px 120px) bottom / 100% 7px no-repeat;
   }
 }
