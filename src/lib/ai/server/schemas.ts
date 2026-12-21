@@ -25,7 +25,7 @@ export const DocumentSchema = z.object({
 });
 
 export const DOCUMENT_PROMPT = `Bu bir gemiadamına ait belge. Türüne göre şunlara dikkat et:
-- passport: alt iki satırdaki MRZ'yi oku ve kontrol hanelerini doğrula; kişisel numara T.C. kimlik no'dur.
+- passport: alt iki satırdaki MRZ'yi oku ve kontrol hanelerini doğrula. Pasaport numarası MRZ 2. satırın ilk 9 karakteridir (sondaki < işaretlerini ve kontrol hanesini ekleme). 2. satırdaki kişisel numara (11 hane) T.C. kimlik no'dur; nationalId alanına yaz. Veren kurum Türk pasaportunda 'T.C. İçişleri Bakanlığı'dır.
 - seamans_book (Gemiadamı Cüzdanı / Seaman's Book): cüzdan no, sicil limanı ve sicil no.
 - stcw: eğitim adını STCW kuralıyla yaz (örn. 'STCW A-VI/1 Basic Safety Training'); çoğu süresizdir ya da 5 yıllıktır.
 - coc (Yeterlik Belgesi): yeterlik derecesini başlığa yaz (örn. 'Uzakyol Vardiya Zabiti').
@@ -36,7 +36,8 @@ Belgede olmayan bilgiyi uydurma, boş bırak. Tarihleri YYYY-MM-DD yaz. Okunmas�
 export function mapDocument(p: z.infer<typeof DocumentSchema>) {
   const identity = Object.fromEntries(
     Object.entries({
-      nationalId: opt(p.nationalId),
+      // T.C. kimlik no 11 hane olmalı; yanlış okunmuş numara profile işlenmesin
+      nationalId: /^[1-9]\d{10}$/.test(p.nationalId?.trim() ?? "") ? p.nationalId.trim() : undefined,
       birthPlace: opt(p.birthPlace),
       fatherName: opt(p.fatherName),
       registryPort: opt(p.registryPort),
