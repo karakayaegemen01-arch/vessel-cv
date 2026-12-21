@@ -126,7 +126,12 @@ export function MyDocumentsView() {
       </Card>
 
       {uploading && (
-        <Dialog open onClose={() => setUploading(null)} title={<p className="font-semibold">{uploading.renew ? t("myDocs.renew") : t("myDocs.upload")}</p>}>
+        <Dialog
+          wide
+          open
+          onClose={() => setUploading(null)}
+          title={<p className="font-semibold">{uploading.renew ? t("myDocs.renew") : t("myDocs.upload")}</p>}
+        >
           <DocumentUploadForm
             crewId={crewId}
             userId={user.id}

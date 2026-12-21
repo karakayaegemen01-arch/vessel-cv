@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertTriangle, Camera, FileText, PenLine } from "lucide-react";
+import { AlertTriangle, Camera, FileText, Loader2, PenLine, ScanText } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Field, Input, Select, Textarea } from "@/components/ui/field";
@@ -8,7 +8,10 @@ import { useSession } from "@/core/auth/session";
 import { useI18n } from "@/core/i18n/I18nProvider";
 import type { AttachedFile, CrewMember, ExpenseCategory, TravelExpense } from "@/domain/types";
 import { cn, todayIso } from "@/lib/utils";
+import { fileProblem } from "@/lib/ai/limits";
+import type { ReadStage } from "@/lib/ai/readFile";
 import { readAttachedFile } from "@/modules/files/fileUtils";
+import { readReceipt } from "./readReceipt";
 import { submitExpense } from "./service";
 
 export const EXPENSE_CATEGORIES: ExpenseCategory[] = ["hotel", "transfer", "visa", "meal", "baggage", "other"];
@@ -40,6 +43,38 @@ export function ExpenseEntryForm({
   const [busy, setBusy] = useState(false);
   const [again, setAgain] = useState(false);
   const [savedCount, setSavedCount] = useState(0);
+  // Fiş otomatik okuma
+  const [reading, setReading] = useState<ReadStage | null>(null);
+  const [read, setRead] = useState<{ n: number; low: string[]; ai: boolean } | "fail" | null>(null);
+  const [fileError, setFileError] = useState<string | null>(null);
+  const auto = (k: string) =>
+    read && read !== "fail" && read.n > 0
+      ? read.low.includes(k)
+        ? "border-amber-400 bg-amber-50 dark:bg-amber-900/20"
+        : "border-emerald-400 bg-emerald-50/60 dark:bg-emerald-900/20"
+      : "";
+
+  async function onReceipt(x: File) {
+    const problem = fileProblem(x);
+    setFileError(problem ? t(`autoRead.problem.${problem}`) : null);
+    if (problem) return;
+    setReceipt(await readAttachedFile(x));
+    setRead(null);
+    setReading("ai");
+    const r = await readReceipt(x, (s) => setReading(s));
+    setReading(null);
+    if (!r) return setRead("fail");
+    const today = todayIso();
+    setF((prev) => ({
+      ...prev,
+      category: r.category ?? prev.category,
+      date: r.date && r.date <= today ? r.date : prev.date,
+      amount: r.amount ? String(r.amount) : prev.amount,
+      currency: r.currency ?? prev.currency,
+      note: prev.note || r.vendor || "",
+    }));
+    setRead({ n: [r.category, r.date, r.amount, r.currency].filter(Boolean).length, low: r.low ?? [], ai: r.source === "ai" });
+  }
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -62,6 +97,7 @@ export function ExpenseEntryForm({
     if (again) {
       setSavedCount((n) => n + 1);
       setReceipt(undefined);
+      setRead(null);
       setF({ ...f, amount: "", note: "" });
     } else onDone();
   }
@@ -115,7 +151,7 @@ export function ExpenseEntryForm({
             className="hidden"
             onChange={async (e) => {
               const x = e.target.files?.[0];
-              if (x) setReceipt(await readAttachedFile(x));
+              if (x) await onReceipt(x);
             }}
           />
         </label>
@@ -126,9 +162,33 @@ export function ExpenseEntryForm({
         </p>
       )}
 
+      {mode === "file" && fileError && <p className="text-sm text-red-600">{fileError}</p>}
+      {mode === "file" && reading && (
+        <p className="flex items-center gap-2 rounded-md bg-muted p-3 text-sm" data-testid="receipt-reading">
+          <Loader2 className="h-4 w-4 animate-spin" />
+          {t(`autoRead.stage.${reading}`)}
+        </p>
+      )}
+      {mode === "file" && !reading && read && (
+        <p
+          data-testid="receipt-read"
+          className={cn(
+            "flex items-start gap-2 rounded-md p-3 text-sm",
+            read === "fail"
+              ? "bg-amber-50 text-amber-900 dark:bg-amber-900/30 dark:text-amber-200"
+              : "bg-emerald-50 text-emerald-900 dark:bg-emerald-900/30 dark:text-emerald-200",
+          )}
+        >
+          <ScanText className="mt-0.5 h-4 w-4 shrink-0" />
+          {read === "fail"
+            ? t("expenses.receiptReadFail")
+            : `${t("expenses.receiptRead", { n: read.n })}${read.ai ? ` · ${t("autoRead.source.ai")}` : ""}. ${t(read.low.length ? "autoRead.checkYellow" : "autoRead.checkAll")}`}
+        </p>
+      )}
+
       <div className="grid gap-3 sm:grid-cols-2">
         <Field label={t("travel.category")}>
-          <Select value={f.category} onChange={(e) => setF({ ...f, category: e.target.value as ExpenseCategory })}>
+          <Select className={auto("category")} value={f.category} onChange={(e) => setF({ ...f, category: e.target.value as ExpenseCategory })}>
             {EXPENSE_CATEGORIES.map((c) => (
               <option key={c} value={c}>
                 {t(`travel.categories.${c}`)}
@@ -137,13 +197,23 @@ export function ExpenseEntryForm({
           </Select>
         </Field>
         <Field label={t("travel.date")}>
-          <Input type="date" max={todayIso()} value={f.date} onChange={(e) => setF({ ...f, date: e.target.value })} required />
+          <Input type="date" className={auto("date")} max={todayIso()} value={f.date} onChange={(e) => setF({ ...f, date: e.target.value })} required />
         </Field>
         <Field label={t("travel.amount")}>
-          <Input type="number" inputMode="decimal" min={0.01} step="0.01" value={f.amount} onChange={(e) => setF({ ...f, amount: e.target.value })} required />
+          <Input
+            type="number"
+            data-testid="expense-amount"
+            className={auto("amount")}
+            inputMode="decimal"
+            min={0.01}
+            step="0.01"
+            value={f.amount}
+            onChange={(e) => setF({ ...f, amount: e.target.value })}
+            required
+          />
         </Field>
         <Field label={t("profile.currency")}>
-          <Select value={f.currency} onChange={(e) => setF({ ...f, currency: e.target.value as TravelExpense["currency"] })}>
+          <Select className={auto("currency")} value={f.currency} onChange={(e) => setF({ ...f, currency: e.target.value as TravelExpense["currency"] })}>
             <option>EUR</option>
             <option>USD</option>
             <option>TRY</option>
@@ -163,10 +233,10 @@ export function ExpenseEntryForm({
         <Button type="button" variant="ghost" onClick={onCancel}>
           {t("common.cancel")}
         </Button>
-        <Button type="submit" variant="outline" disabled={busy || (mode === "file" && !receipt)} onClick={() => setAgain(true)}>
+        <Button type="submit" variant="outline" disabled={busy || !!reading || (mode === "file" && !receipt)} onClick={() => setAgain(true)}>
           {t("expenses.saveAndNew")}
         </Button>
-        <Button type="submit" disabled={busy || (mode === "file" && !receipt)} onClick={() => setAgain(false)}>
+        <Button type="submit" disabled={busy || !!reading || (mode === "file" && !receipt)} onClick={() => setAgain(false)}>
           {t("expenses.submit")}
         </Button>
       </div>

@@ -1,5 +1,5 @@
 // Uçak bileti PDF'inden PNR, uçuş no, havalimanları, tarih/saat, ücret ve yolcu adını okur.
-// Metin çıkarma: unpdf (saf JS pdf.js, native bağımlılık yok). Faz 4'te AI okuyucu ile güçlendirilecek.
+// Metin: PDF içinden (unpdf) ya da fotoğraftan OCR ile gelir (bkz. readTicket.ts). Yapay zekâ varsa önce o kullanılır.
 
 export interface ParsedTicket {
   pnr?: string;
@@ -210,12 +210,4 @@ export function parseTicketText(raw: string, crewNames: { id: string; first: str
 
   r.found = [r.pnr, r.flightNo, r.fromAirport, r.toAirport, r.departure, r.arrival, r.price, r.passenger].filter(Boolean).length;
   return r;
-}
-
-/** PDF dosyasının metnini çıkarır (tarayıcıda) */
-export async function extractPdfText(file: Blob): Promise<string> {
-  const { extractText, getDocumentProxy } = await import("unpdf");
-  const pdf = await getDocumentProxy(new Uint8Array(await file.arrayBuffer()));
-  const { text } = await extractText(pdf, { mergePages: true });
-  return Array.isArray(text) ? text.join("\n") : text;
 }

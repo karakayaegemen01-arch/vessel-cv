@@ -9,7 +9,8 @@ import type { Assignment, AttachedFile, CrewMember, FlightTicket, Rank, Vessel }
 import { formatDate } from "@/lib/utils";
 import { readAttachedFile } from "@/modules/files/fileUtils";
 import { addTicket } from "./service";
-import { extractPdfText, parseTicketText } from "./ticketParser";
+import { fileProblem } from "@/lib/ai/limits";
+import { readTicket } from "./readTicket";
 
 export function TicketForm({
   crew,
@@ -60,21 +61,21 @@ export function TicketForm({
   });
   const [file, setFile] = useState<AttachedFile | undefined>();
   const [busy, setBusy] = useState(false);
-  const [scan, setScan] = useState<{ state: "idle" | "reading" | "ok" | "partial" | "fail" | "image"; n?: number }>({ state: "idle" });
+  const [scan, setScan] = useState<{ state: "idle" | "reading" | "ok" | "partial" | "fail" | "too_large" | "unsupported"; n?: number; ai?: boolean }>({
+    state: "idle",
+  });
 
   async function onTicketFile(x: File) {
+    const problem = fileProblem(x);
+    if (problem) return setScan({ state: problem });
     setFile(await readAttachedFile(x));
-    if (x.type !== "application/pdf" && !x.name.toLowerCase().endsWith(".pdf")) {
-      setScan({ state: "image" });
-      return;
-    }
     setScan({ state: "reading" });
     try {
-      const text = await extractPdfText(x);
-      const r = parseTicketText(
-        text,
+      const r = await readTicket(
+        x,
         options.map(({ c }) => ({ id: c!.id, first: c!.firstName, last: c!.lastName })),
       );
+      if (!r) return setScan({ state: "fail" });
       if (r.crewId) {
         const match = options.find((o) => o.c!.id === r.crewId);
         if (match) {
@@ -96,7 +97,7 @@ export function TicketForm({
         price: r.price ?? prev.price,
         currency: r.currency ?? prev.currency,
       }));
-      setScan({ state: r.found === 0 ? "fail" : r.found >= 6 ? "ok" : "partial", n: r.found });
+      setScan({ state: r.found === 0 ? "fail" : r.found >= 6 ? "ok" : "partial", n: r.found, ai: r.source === "ai" });
     } catch {
       setScan({ state: "fail" });
     }
@@ -155,9 +156,10 @@ export function TicketForm({
                 ? t("travel.scanOk", { n: scan.n ?? 0 })
                 : scan.state === "partial"
                   ? t("travel.scanPartial", { n: scan.n ?? 0 })
-                  : scan.state === "image"
-                    ? t("travel.scanImage")
+                  : scan.state === "too_large" || scan.state === "unsupported"
+                    ? t(`autoRead.problem.${scan.state}`)
                     : t("travel.scanFail")}
+              {scan.ai && ` · ${t("autoRead.source.ai")}`}
             </p>
           )}
         </div>

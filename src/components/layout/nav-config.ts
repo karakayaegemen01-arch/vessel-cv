@@ -91,4 +91,4 @@ export const MORE_ICON = MoreHorizontal;
 export const BRAND_ICON = Anchor;
 
 /** Tamamlanan son faz: menüde bundan sonraki modüller "F3, F5…" etiketiyle gösterilir */
-export const CURRENT_PHASE = 3;
+export const CURRENT_PHASE = 4;
