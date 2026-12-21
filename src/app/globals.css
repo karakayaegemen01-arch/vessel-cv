@@ -52,6 +52,34 @@
     @apply border-border;
   }
 
+  /* İmleç: her yerde normal ok; tıklanan yerde el, yazı alanında yazı imleci */
+  html,
+  body {
+    cursor: default;
+  }
+  a,
+  button,
+  select,
+  summary,
+  label[for],
+  [role="button"],
+  [role="tab"],
+  [role="menuitem"] {
+    cursor: pointer;
+  }
+  input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+  textarea,
+  [contenteditable="true"] {
+    cursor: text;
+  }
+  input[type="checkbox"],
+  input[type="radio"] {
+    cursor: pointer;
+  }
+  :disabled {
+    cursor: not-allowed;
+  }
+
   body {
     @apply bg-background text-foreground antialiased;
     font-family: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
