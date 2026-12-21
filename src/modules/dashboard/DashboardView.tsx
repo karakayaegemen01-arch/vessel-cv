@@ -139,7 +139,7 @@ export function DashboardView() {
                       <Send className="h-4 w-4 text-amber-500" />
                       {t("dashboard.masterRequests")}
                       {masterRequests.length > 0 && (
-                        <span className="rounded-full bg-amber-500 px-2 py-0.5 text-xs font-semibold text-white">{masterRequests.length}</span>
+                        <span className="rounded-sm bg-amber-500 px-2 py-0.5 text-xs font-semibold text-white">{masterRequests.length}</span>
                       )}
                     </CardTitle>
                     <p className="mt-0.5 text-xs text-muted-foreground">{t("dashboard.masterRequestsHint")}</p>

@@ -31,7 +31,7 @@ export function PortalShell({ children }: { children: ReactNode }) {
       <TopBar />
       <div className="mx-auto flex max-w-6xl">
         {/* Masaüstü: kenar menü */}
-        <aside className="sticky top-14 hidden h-[calc(100vh-3.5rem)] w-56 shrink-0 border-r p-3 md:block">
+        <aside className="sticky top-14 hidden h-[calc(100vh-3.5rem)] w-56 shrink-0 border-r bg-card py-3 pr-3 md:block">
           <ul className="flex flex-col gap-0.5">
             {PORTAL_NAV.map((item) => {
               const Icon = item.icon;
@@ -40,8 +40,10 @@ export function PortalShell({ children }: { children: ReactNode }) {
                   <Link
                     href={`/portal/${item.key}`}
                     className={cn(
-                      "flex items-center gap-2.5 rounded-md px-3 py-2 text-sm",
-                      isActive(item.key) ? "bg-accent font-medium text-accent-foreground" : "text-muted-foreground hover:bg-muted",
+                      "flex items-center gap-2.5 border-l-[3px] px-3 py-2 text-sm",
+                      isActive(item.key)
+                        ? "border-primary bg-accent font-semibold text-accent-foreground"
+                        : "border-transparent text-foreground/75 hover:bg-muted",
                     )}
                   >
                     <Icon className="h-4 w-4" />
@@ -57,7 +59,7 @@ export function PortalShell({ children }: { children: ReactNode }) {
       </div>
 
       {/* Mobil: alt menü */}
-      <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t bg-card/95 backdrop-blur md:hidden">
+      <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t bg-card md:hidden">
         {bottomItems.map((item) => {
           const Icon = item.icon;
           return (

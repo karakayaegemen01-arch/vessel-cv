@@ -44,9 +44,9 @@ export function CrewProfileView({ crewId }: { crewId: string }) {
       <div className="mb-5 flex flex-wrap items-center gap-4">
         {m.photoUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={m.photoUrl} alt="" className="h-16 w-16 rounded-full border object-cover" />
+          <img src={m.photoUrl} alt="" className="h-16 w-16 rounded-sm border object-cover" />
         ) : (
-          <div className="flex h-16 w-16 items-center justify-center rounded-full bg-primary/10 text-xl font-semibold text-primary">
+          <div className="flex h-16 w-16 items-center justify-center rounded-sm bg-primary/10 text-xl font-semibold text-primary">
             {m.firstName[0]}
             {m.lastName[0]}
           </div>

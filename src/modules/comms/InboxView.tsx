@@ -101,7 +101,7 @@ function OfficeInbox() {
                 >
                   <p className="flex items-center justify-between gap-2 text-sm font-medium">
                     <span className="truncate">{name(c.crewId)}</span>
-                    {c.unread > 0 && <span className="rounded-full bg-primary px-1.5 text-xs text-primary-foreground">{c.unread}</span>}
+                    {c.unread > 0 && <span className="rounded-sm bg-primary px-1.5 text-xs text-primary-foreground">{c.unread}</span>}
                   </p>
                   <p className="truncate text-xs text-muted-foreground">{sub(c.crewId)}</p>
                   <p className="truncate text-xs">

@@ -22,13 +22,13 @@ function SideNav({ onNavigate }: { onNavigate?: () => void }) {
   const items = OFFICE_NAV.filter((item) => can(role, item.permission));
 
   return (
-    <nav className="flex flex-col gap-5 p-3">
+    <nav className="flex flex-col gap-5 py-4 pr-3">
       {GROUPS.map((group) => {
         const groupItems = items.filter((i) => i.group === group);
         if (groupItems.length === 0) return null;
         return (
           <div key={group}>
-            <p className="mb-1 px-3 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">{t(NAV_GROUP_LABELS[group])}</p>
+            <p className="mb-1.5 px-3 text-[10px] font-bold uppercase tracking-[0.14em] text-ink-muted">{t(NAV_GROUP_LABELS[group])}</p>
             <ul className="flex flex-col gap-0.5">
               {groupItems.map((item) => {
                 const href = `/office/${item.key}`;
@@ -40,8 +40,10 @@ function SideNav({ onNavigate }: { onNavigate?: () => void }) {
                       href={href}
                       onClick={onNavigate}
                       className={cn(
-                        "flex items-center gap-2.5 rounded-md px-3 py-2 text-sm transition-colors",
-                        active ? "bg-accent font-medium text-accent-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground",
+                        "flex items-center gap-2.5 border-l-[3px] px-3 py-2 text-sm transition-colors",
+                        active
+                          ? "border-primary bg-white/10 font-semibold text-ink-foreground"
+                          : "border-transparent text-ink-foreground/75 hover:bg-white/5 hover:text-ink-foreground",
                       )}
                     >
                       <Icon className="h-4 w-4 shrink-0" />
@@ -54,7 +56,7 @@ function SideNav({ onNavigate }: { onNavigate?: () => void }) {
                               : `nav.${item.key}`,
                         )}
                       </span>
-                      {item.phase > CURRENT_PHASE && <span className="ml-auto text-[10px] font-medium text-muted-foreground/70">F{item.phase}</span>}
+                      {item.phase > CURRENT_PHASE && <span className="ml-auto text-[10px] font-medium text-ink-muted/70">F{item.phase}</span>}
                     </Link>
                   </li>
                 );
@@ -86,15 +88,15 @@ export function OfficeShell({ children }: { children: ReactNode }) {
     <div className="min-h-screen">
       <TopBar />
       <div className="flex">
-        <aside className="sticky top-14 hidden h-[calc(100vh-3.5rem)] w-64 shrink-0 overflow-y-auto border-r bg-card md:block">{ready && <SideNav />}</aside>
+        <aside className="sticky top-14 hidden h-[calc(100vh-3.5rem)] w-60 shrink-0 overflow-y-auto bg-ink md:block">{ready && <SideNav />}</aside>
 
         {mobileOpen && (
           <div className="fixed inset-0 z-40 md:hidden">
             <div className="absolute inset-0 bg-black/40" onClick={() => setMobileOpen(false)} />
-            <aside className="absolute left-0 top-0 h-full w-72 overflow-y-auto bg-card shadow-xl">
-              <div className="flex h-14 items-center justify-between border-b px-4">
+            <aside className="absolute left-0 top-0 h-full w-72 overflow-y-auto bg-ink">
+              <div className="flex h-14 items-center justify-between border-b border-white/10 px-4 text-ink-foreground">
                 <span className="text-sm font-semibold">{t("common.menu")}</span>
-                <Button variant="ghost" size="icon" onClick={() => setMobileOpen(false)} aria-label="Close">
+                <Button variant="ghost" size="icon" className="hover:bg-white/10" onClick={() => setMobileOpen(false)} aria-label="Close">
                   <X className="h-4 w-4" />
                 </Button>
               </div>

@@ -176,8 +176,8 @@ export function AssignmentsView() {
               {byRank.map(([rankId, days]) => (
                 <div key={rankId} className="flex items-center gap-2 text-sm">
                   <span className="w-14 shrink-0 font-medium">{rankOf(rankId)?.code}</span>
-                  <div className="h-2.5 flex-1 rounded-full bg-muted">
-                    <div className="h-2.5 rounded-full bg-primary" style={{ width: `${(days / maxRank) * 100}%` }} />
+                  <div className="h-2.5 flex-1 rounded-sm bg-muted">
+                    <div className="h-2.5 rounded-sm bg-primary" style={{ width: `${(days / maxRank) * 100}%` }} />
                   </div>
                   <span className="w-28 shrink-0 text-right text-xs text-muted-foreground">{yearsMonths(days)}</span>
                 </div>

@@ -165,12 +165,12 @@ export function DashboardGrid({ storageKey, widgets }: { storageKey: string; wid
             >
               {editing && (
                 <div className="flex flex-wrap items-center justify-between gap-1 rounded-t-xl bg-primary/5 p-1.5">
-                  <span className="flex cursor-grab items-center gap-1 rounded-full border bg-card px-2 py-0.5 text-xs font-medium shadow-sm active:cursor-grabbing">
+                  <span className="flex cursor-grab items-center gap-1 rounded-sm border bg-card px-2 py-0.5 text-xs font-medium shadow-sm active:cursor-grabbing">
                     <GripVertical className="h-3.5 w-3.5 text-muted-foreground" />
                     {w.title}
                   </span>
                   <span className="flex items-center gap-1">
-                    <span className="hidden items-center rounded-full border bg-card p-0.5 shadow-sm xl:flex" title={t("dashLayout.width")}>
+                    <span className="hidden items-center rounded-sm border bg-card p-0.5 shadow-sm xl:flex" title={t("dashLayout.width")}>
                       {WIDTHS.map((x) => (
                         <button
                           key={x}
@@ -179,7 +179,7 @@ export function DashboardGrid({ storageKey, widgets }: { storageKey: string; wid
                           onClick={() => setSize(w.id, { w: x })}
                           title={t(`dashLayout.widths.${x}`)}
                           className={cn(
-                            "h-6 min-w-6 rounded-full px-1.5 text-xs font-semibold",
+                            "h-6 min-w-6 rounded-sm px-1.5 text-xs font-semibold",
                             size.w === x ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted",
                           )}
                         >
@@ -187,7 +187,7 @@ export function DashboardGrid({ storageKey, widgets }: { storageKey: string; wid
                         </button>
                       ))}
                     </span>
-                    <span className="flex items-center rounded-full border bg-card p-0.5 shadow-sm" title={t("dashLayout.height")}>
+                    <span className="flex items-center rounded-sm border bg-card p-0.5 shadow-sm" title={t("dashLayout.height")}>
                       {HEIGHTS.map((x) => (
                         <button
                           key={x}
@@ -196,7 +196,7 @@ export function DashboardGrid({ storageKey, widgets }: { storageKey: string; wid
                           onClick={() => setSize(w.id, { h: x })}
                           title={t(`dashLayout.heights.${x}`)}
                           className={cn(
-                            "h-6 rounded-full px-1.5 text-xs font-semibold",
+                            "h-6 rounded-sm px-1.5 text-xs font-semibold",
                             size.h === x ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted",
                           )}
                         >
@@ -204,7 +204,7 @@ export function DashboardGrid({ storageKey, widgets }: { storageKey: string; wid
                         </button>
                       ))}
                     </span>
-                    <span className="flex items-center gap-0.5 rounded-full border bg-card px-1 shadow-sm">
+                    <span className="flex items-center gap-0.5 rounded-sm border bg-card px-1 shadow-sm">
                       <Button
                         variant="ghost"
                         size="icon"

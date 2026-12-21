@@ -2,33 +2,44 @@
 @tailwind components;
 @tailwind utilities;
 
+/*
+ * Vessel CV görsel kimliği: logodaki antrasit (#404041) ve turuncu (#E96133).
+ * Keskin köşeler (2–4 px), gölgesiz düz yüzeyler, net çizgiler ve yüksek kontrast.
+ */
 @layer base {
   :root {
-    --background: 210 33% 98%;
-    --foreground: 215 45% 14%;
+    --background: 0 0% 96%;
+    --foreground: 240 2% 14%;
     --card: 0 0% 100%;
-    --card-foreground: 215 45% 14%;
-    --muted: 210 30% 94%;
-    --muted-foreground: 215 16% 42%;
-    --primary: 211 78% 30%;
+    --card-foreground: 240 2% 14%;
+    --muted: 0 0% 93%;
+    --muted-foreground: 240 2% 38%;
+    --primary: 15 81% 56%;
     --primary-foreground: 0 0% 100%;
-    --accent: 196 70% 92%;
-    --accent-foreground: 211 78% 25%;
-    --border: 214 25% 87%;
+    --accent: 15 85% 95%;
+    --accent-foreground: 15 75% 36%;
+    --border: 0 0% 84%;
+    /* Logo antrasiti: kenar menü, başlık şeridi */
+    --ink: 240 1% 25%;
+    --ink-foreground: 0 0% 100%;
+    --ink-muted: 240 2% 72%;
   }
 
   .dark {
-    --background: 216 45% 8%;
-    --foreground: 210 30% 94%;
-    --card: 216 40% 12%;
-    --card-foreground: 210 30% 94%;
-    --muted: 216 30% 17%;
-    --muted-foreground: 213 18% 65%;
-    --primary: 199 85% 55%;
-    --primary-foreground: 216 45% 8%;
-    --accent: 210 40% 20%;
-    --accent-foreground: 199 85% 75%;
-    --border: 216 28% 22%;
+    --background: 240 3% 8%;
+    --foreground: 0 0% 93%;
+    --card: 240 2% 12%;
+    --card-foreground: 0 0% 93%;
+    --muted: 240 2% 17%;
+    --muted-foreground: 240 2% 64%;
+    --primary: 15 85% 58%;
+    --primary-foreground: 0 0% 100%;
+    --accent: 15 40% 17%;
+    --accent-foreground: 15 90% 72%;
+    --border: 240 2% 23%;
+    --ink: 240 3% 10%;
+    --ink-foreground: 0 0% 95%;
+    --ink-muted: 240 2% 62%;
   }
 
   * {
@@ -37,5 +48,34 @@
 
   body {
     @apply bg-background text-foreground antialiased;
+    font-family: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+    font-feature-settings: "cv11", "ss01";
+  }
+
+  h1,
+  h2,
+  h3 {
+    @apply tracking-tight;
+  }
+
+  /* Tablolar: net başlık satırı */
+  thead {
+    @apply bg-muted/70;
+  }
+  th {
+    @apply text-[11px] font-semibold uppercase tracking-wider text-muted-foreground;
+  }
+
+  :focus-visible {
+    @apply outline-none ring-2 ring-primary ring-offset-1 ring-offset-background;
+  }
+}
+
+@layer base {
+  /* Sıralanabilir sütun başlıkları da aynı görünsün */
+  th button {
+    text-transform: inherit;
+    letter-spacing: inherit;
+    font-weight: inherit;
   }
 }

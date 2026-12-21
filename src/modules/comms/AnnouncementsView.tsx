@@ -110,8 +110,8 @@ export function AnnouncementsView() {
                 </div>
                 <p className="mt-2 whitespace-pre-line text-sm text-muted-foreground">{a.body[locale]}</p>
                 <button type="button" className="mt-3 flex w-full items-center gap-3 text-left" onClick={() => setOpen(open === a.id ? null : a.id)}>
-                  <div className="h-2 flex-1 rounded-full bg-muted">
-                    <div className="h-2 rounded-full bg-emerald-500" style={{ width: `${pct}%` }} />
+                  <div className="h-2 flex-1 rounded-sm bg-muted">
+                    <div className="h-2 rounded-sm bg-emerald-500" style={{ width: `${pct}%` }} />
                   </div>
                   <span className="text-xs text-muted-foreground">{t("comms.readCount", { n: readers.length, total: audience.length })}</span>
                   <ChevronDown className={`h-4 w-4 text-muted-foreground transition-transform ${open === a.id ? "rotate-180" : ""}`} />

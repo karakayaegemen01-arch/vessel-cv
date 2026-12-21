@@ -51,7 +51,7 @@ export function NotificationsView() {
               const unread = !n.readAt;
               const content = (
                 <div className={cn("flex gap-3 px-4 py-3.5", unread && "bg-accent/40")}>
-                  <span className={cn("flex h-9 w-9 shrink-0 items-center justify-center rounded-full", tone)}>
+                  <span className={cn("flex h-9 w-9 shrink-0 items-center justify-center rounded-sm", tone)}>
                     <Icon className="h-4 w-4" />
                   </span>
                   <div className="min-w-0 flex-1">

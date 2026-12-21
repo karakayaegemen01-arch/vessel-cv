@@ -22,13 +22,13 @@ export function DemoRoleSwitcher() {
 
   return (
     <div className="flex items-center gap-2">
-      <span className="hidden items-center gap-1 text-xs font-medium text-amber-700 dark:text-amber-300 lg:inline-flex">
+      <span className="hidden items-center gap-1 text-xs font-medium text-muted-foreground lg:inline-flex">
         <FlaskConical className="h-3.5 w-3.5" />
         {t("demo.label")}
       </span>
 
       {/* Masaüstü: segmentli düğmeler */}
-      <div className="hidden rounded-md border border-amber-300 bg-amber-50 p-0.5 dark:border-amber-700/60 dark:bg-amber-950/30 sm:flex">
+      <div className="hidden rounded-sm border border-dashed border-foreground/30 p-0.5 sm:flex">
         {DEMO_ROLES.map((r) => (
           <button
             key={r}
@@ -37,8 +37,8 @@ export function DemoRoleSwitcher() {
             className={cn(
               "rounded px-2.5 py-1 text-xs font-medium transition-colors",
               r === role
-                ? "bg-amber-500 text-white shadow-sm dark:bg-amber-600"
-                : "text-amber-800 hover:bg-amber-100 dark:text-amber-200 dark:hover:bg-amber-900/40",
+                ? "bg-ink text-ink-foreground dark:bg-foreground dark:text-background"
+                : "text-muted-foreground hover:bg-muted hover:text-foreground",
             )}
           >
             {t(`roles.${r}`)}
@@ -51,7 +51,7 @@ export function DemoRoleSwitcher() {
         aria-label={t("demo.label")}
         value={role}
         onChange={(e) => change(e.target.value as Role)}
-        className="h-8 rounded-md border border-amber-300 bg-amber-50 px-2 text-xs font-medium text-amber-900 dark:border-amber-700/60 dark:bg-amber-950/30 dark:text-amber-200 sm:hidden"
+        className="h-8 rounded-sm border border-dashed border-foreground/30 bg-card px-2 text-xs font-medium sm:hidden"
       >
         {DEMO_ROLES.map((r) => (
           <option key={r} value={r}>

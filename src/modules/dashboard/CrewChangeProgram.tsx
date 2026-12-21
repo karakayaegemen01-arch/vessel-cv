@@ -147,7 +147,7 @@ export function CrewChangeProgram({
                             setPick("");
                             setPicking(r);
                           }}
-                          className="group inline-flex items-center gap-1 rounded-full bg-red-100 px-2 py-0.5 text-xs font-medium text-red-700 transition-colors hover:bg-primary hover:text-primary-foreground dark:bg-red-950/50 dark:text-red-300"
+                          className="group inline-flex items-center gap-1 rounded-sm bg-red-100 px-2 py-0.5 text-xs font-medium text-red-700 transition-colors hover:bg-primary hover:text-primary-foreground dark:bg-red-950/50 dark:text-red-300"
                         >
                           <span className="group-hover:hidden">{t("dashboard.notDecided")}</span>
                           <span className="hidden items-center gap-1 group-hover:inline-flex">

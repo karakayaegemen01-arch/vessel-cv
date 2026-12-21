@@ -56,9 +56,9 @@ export function CrewProfileDialog({ crewId, data, onClose }: { crewId: string | 
         <div className="flex items-center gap-3">
           {crew.photoUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={crew.photoUrl} alt="" className="h-10 w-10 rounded-full border object-cover" />
+            <img src={crew.photoUrl} alt="" className="h-10 w-10 rounded-sm border object-cover" />
           ) : (
-            <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary/10 text-sm font-semibold text-primary">
+            <div className="flex h-10 w-10 items-center justify-center rounded-sm bg-primary/10 text-sm font-semibold text-primary">
               {crew.firstName[0]}
               {crew.lastName[0]}
             </div>

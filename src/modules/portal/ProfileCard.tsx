@@ -33,9 +33,9 @@ export function ProfileCard({ member, rank, contract, assignment }: Props) {
         <div className="flex items-center gap-4">
           {member.photoUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={member.photoUrl} alt={`${member.firstName} ${member.lastName}`} className="h-20 w-20 shrink-0 rounded-full border object-cover" />
+            <img src={member.photoUrl} alt={`${member.firstName} ${member.lastName}`} className="h-20 w-20 shrink-0 rounded-sm border object-cover" />
           ) : (
-            <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-full bg-primary/10 text-2xl font-semibold text-primary">{initials}</div>
+            <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-sm bg-primary/10 text-2xl font-semibold text-primary">{initials}</div>
           )}
           <div className="min-w-0">
             <p className="text-lg font-semibold leading-tight">

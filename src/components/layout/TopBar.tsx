@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { LogOut, RotateCcw } from "lucide-react";
+import { Logo } from "@/components/brand/Logo";
 import { Button } from "@/components/ui/button";
 import { useSession } from "@/core/auth/session";
 import { useI18n } from "@/core/i18n/I18nProvider";
@@ -10,7 +11,6 @@ import { getRepositories } from "@/data/provider";
 import { NotificationBell } from "@/modules/notifications/NotificationBell";
 import { DemoRoleSwitcher } from "./DemoRoleSwitcher";
 import { LanguageToggle } from "./LanguageToggle";
-import { BRAND_ICON as Anchor } from "./nav-config";
 import { ThemeToggle } from "./ThemeToggle";
 
 export function TopBar() {
@@ -23,15 +23,13 @@ export function TopBar() {
   }
 
   return (
-    <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-3 border-b bg-card/95 px-3 backdrop-blur md:px-5">
-      <Link href={homePathFor(role)} className="flex items-center gap-2">
-        <span className="flex h-8 w-8 items-center justify-center rounded-md bg-primary text-primary-foreground">
-          <Anchor className="h-4 w-4" />
-        </span>
-        <span className="hidden leading-tight sm:block">
-          <span className="block text-sm font-semibold">{t("app.name")}</span>
-          <span className="block text-[11px] text-muted-foreground">{t("app.tagline")}</span>
-        </span>
+    <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-3 border-b border-t-[3px] border-t-primary bg-card px-3 md:px-5">
+      <Link href={homePathFor(role)} className="flex items-center gap-3" aria-label={t("app.name")}>
+        {/* Dar ekranda kare "cv" simgesi, geniş ekranda tam logo */}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/brand/icon-192.png" alt="" className="h-8 w-8 shrink-0 rounded-sm sm:hidden" />
+        <Logo className="hidden h-6 shrink-0 sm:inline-block md:h-7" />
+        <span className="hidden border-l pl-3 text-[11px] font-medium uppercase tracking-wider text-muted-foreground lg:block">{t("app.tagline")}</span>
       </Link>
 
       <div className="flex items-center gap-2">

@@ -73,7 +73,7 @@ export function CrewDocumentsSection({ docs, crew, title }: { docs: CrewDocument
             >
               <span className="flex items-center gap-2 font-medium">
                 {t("docs.certificates")}
-                <span className="rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground">{certs.length}</span>
+                <span className="rounded-sm bg-muted px-2 py-0.5 text-xs text-muted-foreground">{certs.length}</span>
               </span>
               <span className="flex items-center gap-2">
                 {!open && <ExpiryChip expiresAt={worstCert} />}

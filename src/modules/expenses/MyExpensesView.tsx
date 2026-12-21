@@ -110,7 +110,7 @@ export function MyExpensesView() {
                   {t("docs.attachment")}
                 </Button>
               ) : (
-                <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300">
+                <span className="inline-flex items-center gap-1 rounded-sm bg-amber-100 px-2 py-0.5 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300">
                   <PenLine className="h-3 w-3" />
                   {t("expenses.manualBadge")}
                 </span>

@@ -166,8 +166,8 @@ function QmsManage() {
                 </div>
                 <p className="mt-2 text-sm text-muted-foreground">{d.summary}</p>
                 <button type="button" className="mt-3 flex w-full items-center gap-3 text-left" onClick={() => setOpen(open === d.id ? null : d.id)}>
-                  <div className="h-2 flex-1 rounded-full bg-muted">
-                    <div className="h-2 rounded-full bg-emerald-500" style={{ width: `${pct}%` }} />
+                  <div className="h-2 flex-1 rounded-sm bg-muted">
+                    <div className="h-2 rounded-sm bg-emerald-500" style={{ width: `${pct}%` }} />
                   </div>
                   <span className="text-xs text-muted-foreground">{t("qmsDocs.ackCount", { n: acked.length, total: audience.length })}</span>
                   <ChevronDown className={`h-4 w-4 text-muted-foreground transition-transform ${open === d.id ? "rotate-180" : ""}`} />

@@ -72,23 +72,23 @@ export function PortalHomeView() {
       {data.member && <ProfileCard member={data.member} rank={memberRank} contract={assignment ? contract : undefined} assignment={assignment} />}
 
       <Card className="overflow-hidden">
-        <div className="bg-gradient-to-br from-sky-700 to-blue-900 p-4 text-white">
-          <p className="flex items-center gap-2 text-xs uppercase tracking-wide text-sky-100">
+        <div className="border-l-4 border-primary bg-ink p-4 text-white">
+          <p className="flex items-center gap-2 text-xs uppercase tracking-wide text-ink-muted">
             <Ship className="h-3.5 w-3.5" />
             {t("portal.activeContract")}
           </p>
           {contract ? (
             <>
               <p className="mt-2 text-lg font-semibold">{vessel?.name}</p>
-              <p className="text-sm text-sky-100">
+              <p className="text-sm text-ink-muted">
                 {rank?.code} · {rank?.name[locale]}
               </p>
               <div className="mt-4 flex items-end justify-between">
                 <div>
                   <p className="text-4xl font-bold leading-none">{remaining}</p>
-                  <p className="text-xs text-sky-100">{t("portal.remaining")}</p>
+                  <p className="text-xs text-ink-muted">{t("portal.remaining")}</p>
                 </div>
-                <div className="text-right text-xs text-sky-100">
+                <div className="text-right text-xs text-ink-muted">
                   <p>
                     {t("portal.signOn")}: {formatDate(assignment?.signOnDate, locale)}
                   </p>
@@ -97,8 +97,8 @@ export function PortalHomeView() {
                   </p>
                 </div>
               </div>
-              <div className="mt-3 h-1.5 rounded-full bg-white/20">
-                <div className="h-1.5 rounded-full bg-white" style={{ width: `${progress}%` }} />
+              <div className="mt-3 h-1.5 rounded-sm bg-white/20">
+                <div className="h-1.5 rounded-sm bg-white" style={{ width: `${progress}%` }} />
               </div>
             </>
           ) : (
