@@ -41,7 +41,8 @@ export function resetDb() {
   persist();
 }
 
-/** Gerçek bir API'yi taklit etmek için kısa gecikme */
-export function delay<T>(value: T, ms = 120): Promise<T> {
+/** Gerçek bir API gibi kopya döndürür. Bekleme yok: demo hızlı çalışsın (ms > 0 verilirse bekler). */
+export function delay<T>(value: T, ms = 0): Promise<T> {
+  if (ms <= 0) return Promise.resolve(structuredClone(value));
   return new Promise((resolve) => setTimeout(() => resolve(structuredClone(value)), ms));
 }
