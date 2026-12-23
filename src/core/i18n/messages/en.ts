@@ -1039,6 +1039,17 @@ export const en: Messages = {
     },
   },
   payroll: {
+    backToVessels: "Vessels",
+    vesselSubtitle: "{p} payroll list",
+    cardPeriod: "{p} payroll",
+    openList: "Open list",
+    cardState: {
+      none: "No crew this month",
+      draft: "Draft, not published",
+      partial: "{p}/{n} published",
+      published: "Published, awaiting confirmations",
+      confirmed: "Everyone confirmed",
+    },
     monthlyWage: "Monthly wage",
     rank: "Rank",
     slopchestShort: "Slopchest",

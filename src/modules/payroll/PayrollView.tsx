@@ -1,6 +1,6 @@
 "use client";
 
-import { CheckCircle2, ChevronLeft, ChevronRight, FileDown, FileSpreadsheet, Paperclip, Plus, Send, Trash2, Undo2 } from "lucide-react";
+import { ArrowLeft, CheckCircle2, ChevronLeft, ChevronRight, FileDown, FileSpreadsheet, Paperclip, Plus, Send, Trash2, Undo2 } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { Loading } from "@/components/shared/Loading";
 import { PageHeader } from "@/components/shared/PageHeader";
@@ -54,7 +54,6 @@ export function PayrollView() {
 
   const visible = rows.filter((r) => !vesselId || r.data.vesselId === vesselId);
   const drafts = visible.filter((r) => r.draft).map((r) => r.draft!);
-  const vesselsInPeriod = data.vessels.filter((v) => rows.some((r) => r.data.vesselId === v.id));
   const open = rows.find((r) => r.key === openKey) ?? null;
   const isCurrent = period === currentPeriod();
   const by = user.fullName;
@@ -144,11 +143,91 @@ export function PayrollView() {
     downloadBlob(blob, `Maas_listesi_${(vName ?? "Tum_gemiler").replace(/\s+/g, "_")}_${period}.xlsx`);
   }
 
+  const periodPicker = (
+    <div className="flex items-center rounded-sm border bg-card">
+      <Button variant="ghost" size="icon" onClick={() => setPeriod(shiftPeriod(period, -1))} aria-label={t("payroll.prevMonth")}>
+        <ChevronLeft className="h-4 w-4" />
+      </Button>
+      <span className="min-w-36 text-center font-display font-bold capitalize">{periodLabel(period, locale)}</span>
+      <Button
+        variant="ghost"
+        size="icon"
+        onClick={() => setPeriod(shiftPeriod(period, 1))}
+        aria-label={t("payroll.nextMonth")}
+        disabled={period >= currentPeriod()}
+      >
+        <ChevronRight className="h-4 w-4" />
+      </Button>
+    </div>
+  );
+
+  // Ana ekran: gemi kartları (tüm gemiler seçeneği yok; gemi seçilip içine girilir)
+  if (!vesselId) {
+    const fleet = data.vessels.filter((v) => !v.archived || rows.some((r) => r.data.vesselId === v.id));
+    return (
+      <div>
+        <PageHeader title={t("nav.payroll")} subtitle={t("payroll.subtitle")} />
+        <div className="mb-4 flex flex-wrap items-center gap-2">{periodPicker}</div>
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          {fleet.map((v) => {
+            const vr = rows.filter((r) => r.data.vesselId === v.id);
+            const pub = vr.filter((r) => r.slip).length;
+            const ok = vr.filter((r) => r.slip?.crewConfirm).length;
+            const vNet = new Map<string, number>();
+            vr.forEach((r) => add(vNet, r.data.currency, r.data.net));
+            const state = !vr.length ? "none" : pub === 0 ? "draft" : pub < vr.length ? "partial" : ok === vr.length ? "confirmed" : "published";
+            return (
+              <button key={v.id} onClick={() => setVesselId(v.id)} disabled={!vr.length} className="group text-left disabled:opacity-60">
+                <Card className="overflow-hidden transition-shadow group-hover:shadow-lg group-focus-visible:ring-2 group-focus-visible:ring-primary">
+                  <div className="relative aspect-[16/7] overflow-hidden bg-muted">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    {v.imageUrl && (
+                      <img src={v.imageUrl} alt={v.name} className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105" />
+                    )}
+                    <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 to-transparent p-4">
+                      <p className="font-display text-lg font-bold text-white">{v.name}</p>
+                      <p className="text-xs text-white/80">{t("payroll.cardPeriod", { p: periodLabel(period, locale) })}</p>
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-3 divide-x border-b text-center">
+                    <div className="px-2 py-2">
+                      <p className="font-display text-xl font-bold tabular-nums">{vr.length}</p>
+                      <p className="text-[11px] text-muted-foreground">{t("payroll.crew")}</p>
+                    </div>
+                    <div className="px-2 py-2">
+                      <p className="font-display text-xl font-bold tabular-nums">{fmt(vNet)}</p>
+                      <p className="text-[11px] text-muted-foreground">{t("payroll.net")}</p>
+                    </div>
+                    <div className="px-2 py-2">
+                      <p className="font-display text-xl font-bold tabular-nums">{pub ? `${ok}/${vr.length}` : "—"}</p>
+                      <p className="text-[11px] text-muted-foreground">{t("payroll.sumConfirmed")}</p>
+                    </div>
+                  </div>
+                  <div className="flex items-center justify-between gap-2 px-3 py-2">
+                    <Badge tone={state === "confirmed" ? "green" : state === "published" || state === "partial" ? "blue" : "neutral"}>
+                      {t(`payroll.cardState.${state}`, { p: pub, n: vr.length })}
+                    </Badge>
+                    {vr.length > 0 && (
+                      <span className="inline-flex items-center gap-1 text-sm font-semibold text-primary">
+                        {t("payroll.openList")}
+                        <ChevronRight className="h-4 w-4" />
+                      </span>
+                    )}
+                  </div>
+                </Card>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div>
       <PageHeader
-        title={t("nav.payroll")}
-        subtitle={t("payroll.subtitle")}
+        title={vName ?? t("nav.payroll")}
+        subtitle={t("payroll.vesselSubtitle", { p: periodLabel(period, locale) })}
         actions={
           <div className="flex flex-wrap gap-2">
             <Button onClick={excel} disabled={!allConfirmed} title={allConfirmed ? undefined : t("payroll.excelHint")}>
@@ -159,7 +238,7 @@ export function PayrollView() {
               <FileDown className="h-4 w-4" />
               {t("payroll.periodPdf")}
             </Button>
-            <Button variant="outline" onClick={() => downloadAllotmentPdf(period, pdfRows)} disabled={!visible.some((r) => r.data.allotment)}>
+            <Button variant="outline" onClick={() => downloadAllotmentPdf(period, pdfRows, vName)} disabled={!visible.some((r) => r.data.allotment)}>
               <FileDown className="h-4 w-4" />
               {t("payroll.allotmentPdf")}
             </Button>
@@ -168,53 +247,18 @@ export function PayrollView() {
       />
 
       {/* Dönem seçimi */}
-      <div className="mb-3 flex flex-wrap items-center gap-2">
-        <div className="flex items-center rounded-sm border bg-card">
-          <Button variant="ghost" size="icon" onClick={() => setPeriod(shiftPeriod(period, -1))} aria-label={t("payroll.prevMonth")}>
-            <ChevronLeft className="h-4 w-4" />
-          </Button>
-          <span className="min-w-36 text-center font-display font-bold capitalize">{periodLabel(period, locale)}</span>
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={() => setPeriod(shiftPeriod(period, 1))}
-            aria-label={t("payroll.nextMonth")}
-            disabled={period >= currentPeriod()}
-          >
-            <ChevronRight className="h-4 w-4" />
-          </Button>
-        </div>
+      <div className="mb-4 flex flex-wrap items-center gap-2">
+        <Button variant="outline" onClick={() => setVesselId("")}>
+          <ArrowLeft className="h-4 w-4" />
+          {t("payroll.backToVessels")}
+        </Button>
+        {periodPicker}
         {drafts.length > 0 && (
           <Button onClick={publishAll} disabled={busy} className="ml-auto">
             <Send className="h-4 w-4" />
             {t("payroll.publishAll", { n: drafts.length })}
           </Button>
         )}
-      </div>
-
-      {/* Gemi gemi seçim */}
-      <div className="mb-4 flex flex-wrap gap-1.5" role="tablist" aria-label={t("payroll.vessel")}>
-        {[{ id: "", name: t("payroll.allVessels") }, ...vesselsInPeriod].map((v) => {
-          const vr = rows.filter((r) => !v.id || r.data.vesselId === v.id);
-          const ok = vr.filter((r) => r.slip?.crewConfirm).length;
-          return (
-            <button
-              key={v.id || "all"}
-              role="tab"
-              aria-selected={vesselId === v.id}
-              onClick={() => setVesselId(v.id)}
-              className={cn(
-                "inline-flex items-center gap-2 rounded-sm border px-3 py-1.5 text-sm",
-                vesselId === v.id ? "border-ink bg-ink font-semibold text-white dark:border-primary dark:bg-primary" : "bg-card hover:bg-muted",
-              )}
-            >
-              {v.name}
-              <span className={cn("text-xs tabular-nums", vesselId === v.id ? "text-white/70" : "text-muted-foreground")}>
-                {ok}/{vr.length}
-              </span>
-            </button>
-          );
-        })}
       </div>
 
       {isCurrent && (
@@ -265,7 +309,7 @@ export function PayrollView() {
           ) : (
             <PayrollListTable
               rows={visible}
-              showVessel={!vesselId}
+              showVessel={false}
               onOpen={setOpenKey}
               confirmAction={(r) =>
                 r.slip && (

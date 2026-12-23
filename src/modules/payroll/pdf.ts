@@ -217,9 +217,9 @@ export async function downloadPeriodPdf(period: string, rows: PeriodRow[], vesse
 }
 
 /** Banka talimatı için allotment listesi */
-export async function downloadAllotmentPdf(period: string, rows: PeriodRow[]) {
+export async function downloadAllotmentPdf(period: string, rows: PeriodRow[], vesselName?: string) {
   const doc = await newDoc("landscape", `Allotment ${period}`);
-  let y = header(doc, "ALLOTMENT ÖDEME LİSTESİ", periodLabel(period, "tr").toLocaleUpperCase("tr-TR"));
+  let y = header(doc, "ALLOTMENT ÖDEME LİSTESİ", `${periodLabel(period, "tr").toLocaleUpperCase("tr-TR")}${vesselName ? "  •  " + vesselName : ""}`);
   const list = rows.filter((r) => r.slip.allotment);
   const totals = new Map<string, number>();
   const body = list.map((r, i) => {
@@ -255,5 +255,5 @@ export async function downloadAllotmentPdf(period: string, rows: PeriodRow[]) {
   );
   signatures(doc, y + 6, ["Hazırlayan / Prepared by", "Onaylayan / Approved by"]);
   footers(doc, "Allotment");
-  download(doc, `Allotment-${period}.pdf`);
+  download(doc, `Allotment-${period}${vesselName ? "-" + asciiName(vesselName) : ""}.pdf`);
 }

@@ -1036,6 +1036,17 @@ export const tr = {
     },
   },
   payroll: {
+    backToVessels: "Gemiler",
+    vesselSubtitle: "{p} maaş listesi",
+    cardPeriod: "{p} bordrosu",
+    openList: "Listeyi aç",
+    cardState: {
+      none: "Bu ay personel yok",
+      draft: "Taslak, yayınlanmadı",
+      partial: "{p}/{n} yayında",
+      published: "Yayında, teyit sürüyor",
+      confirmed: "Herkes teyit etti",
+    },
     monthlyWage: "Aylık ücret",
     rank: "Rütbe",
     slopchestShort: "Slopchest",

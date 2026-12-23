@@ -97,7 +97,7 @@ export function PayrollListTable({
               <td className="px-3 py-2 text-right tabular-nums">{r.data.days}</td>
               <td className="whitespace-nowrap px-3 py-2 text-right tabular-nums">{money2(r.data.monthlyWage, c, locale)}</td>
               <td className={cn("whitespace-nowrap px-3 py-2 text-right tabular-nums", s.advance ? RED : MUTED)}>{s.advance ? `−${m(s.advance, c)}` : "—"}</td>
-              <td className="whitespace-nowrap px-3 py-2 text-right tabular-nums text-red-700 dark:text-red-400">
+              <td className={cn("whitespace-nowrap px-3 py-2 text-right tabular-nums", s.slopchest ? RED : MUTED)}>
                 {s.slopchest ? `−${m(s.slopchest, c)}` : "—"}
               </td>
               <td className={cn("whitespace-nowrap px-3 py-2 text-right tabular-nums", s.travel.length ? GREEN : MUTED)}>
