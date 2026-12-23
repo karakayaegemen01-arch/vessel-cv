@@ -1039,6 +1039,7 @@ export const en: Messages = {
     },
   },
   payroll: {
+    notes: "Notes (additions / deductions)",
     backToVessels: "Vessels",
     vesselSubtitle: "{p} payroll list",
     cardPeriod: "{p} payroll",

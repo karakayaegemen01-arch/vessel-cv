@@ -76,6 +76,7 @@ export interface PortalNavItem {
 
 export const PORTAL_NAV: PortalNavItem[] = [
   { key: "home", icon: Home, phase: 1, bottom: true },
+  { key: "profile", icon: User, phase: 3, bottom: false },
   { key: "assignments", icon: Briefcase, phase: 3, bottom: true },
   { key: "wallet", icon: Wallet, phase: 5, bottom: true },
   { key: "appraisals", icon: Star, phase: 5, bottom: false },
@@ -87,7 +88,6 @@ export const PORTAL_NAV: PortalNavItem[] = [
   { key: "portalRequests", icon: Send, phase: 3, bottom: false },
   { key: "messages", icon: MessageSquare, phase: 3, bottom: false },
   { key: "complaint", icon: EyeOff, phase: 3, bottom: false },
-  { key: "profile", icon: User, phase: 3, bottom: false },
 ];
 
 export const MORE_ICON = MoreHorizontal;

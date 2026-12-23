@@ -21,6 +21,22 @@ export interface ListRow {
   vessel?: Vessel;
 }
 
+/** Bordrodaki ek ödeme ve kesintilerin açıklamaları (ör. "Slopchest: sigara, kantin −$45,00") */
+export function adjustmentNotes(
+  slip: Pick<Payslip, "lines">,
+  t: (k: string) => string,
+  fmt: (n: number, c: string) => string,
+): { text: string; amount: string; deduction: boolean }[] {
+  return slip.lines
+    .filter((l) => l.kind !== "earning")
+    .map((l) => {
+      const base = t(`payroll.line.${l.code === "overtime" ? "overtimeExtra" : l.code}`);
+      const text = l.label && l.label !== base && !l.label.startsWith(base) ? `${base}: ${l.label}` : (l.label ?? base);
+      const deduction = l.kind === "deduction";
+      return { text, amount: `${deduction ? "−" : "+"}${fmt(l.amount, l.currency)}`, deduction };
+    });
+}
+
 /** Teyit durumu metni */
 export function ConfirmCell({ slip, action }: { slip?: Payslip; action?: ReactNode }) {
   const { t, locale } = useI18n();
@@ -60,6 +76,7 @@ export function PayrollListTable({
 }) {
   const { t, locale } = useI18n();
   const m = (n: number, c: string) => (n ? money2(n, c, locale) : "—");
+  const notes = (r: ListRow) => adjustmentNotes(r.data, t, (n, c) => money2(n, c, locale));
   return (
     <table className="w-full text-sm">
       <thead>
@@ -73,6 +90,7 @@ export function PayrollListTable({
           <th className="px-3 py-2 text-right">{t("payroll.line.travel_expense")}</th>
           <th className="px-3 py-2 text-right">{t("payroll.net")}</th>
           <th className="px-3 py-2 text-right">{t("payroll.allotment")}</th>
+          <th className="px-3 py-2 text-left">{t("payroll.notes")}</th>
           <th className="px-3 py-2 text-left">{t("payroll.confirm")}</th>
           {status && <th className="px-3 py-2 text-left">{t("payroll.status")}</th>}
         </tr>
@@ -81,17 +99,13 @@ export function PayrollListTable({
         {rows.map((r) => {
           const s = lineSums(r.data);
           const c = r.data.currency;
-          const other = s.otherAdd - s.otherDed;
           return (
             <tr key={r.key} onClick={() => onOpen(r.key)} className="cursor-pointer border-t hover:bg-muted/40">
               <td className="px-3 py-2">
                 <p className="font-medium">
                   {r.crew?.firstName} {r.crew?.lastName}
                 </p>
-                <p className="text-xs text-muted-foreground">
-                  {r.rank?.code}
-                  {other ? ` • ${t("payroll.otherShort")} ${other > 0 ? "+" : "−"}${money2(Math.abs(other), c, locale)}` : ""}
-                </p>
+                <p className="text-xs text-muted-foreground">{r.rank?.code}</p>
               </td>
               {showVessel && <td className="px-3 py-2">{r.vessel?.name}</td>}
               <td className="px-3 py-2 text-right tabular-nums">{r.data.days}</td>
@@ -105,6 +119,20 @@ export function PayrollListTable({
               </td>
               <td className="whitespace-nowrap px-3 py-2 text-right font-semibold tabular-nums">{money2(r.data.net, c, locale)}</td>
               <td className="whitespace-nowrap px-3 py-2 text-right tabular-nums">{r.data.allotment ? money2(r.data.allotment.amount, c, locale) : "—"}</td>
+              <td className="min-w-56 px-3 py-2 text-xs">
+                {notes(r).length ? (
+                  <ul className="space-y-0.5">
+                    {notes(r).map((n, i) => (
+                      <li key={i} className="flex justify-between gap-2">
+                        <span className="text-muted-foreground">{n.text}</span>
+                        <span className={cn("whitespace-nowrap tabular-nums", n.deduction ? RED : GREEN)}>{n.amount}</span>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <span className={MUTED}>—</span>
+                )}
+              </td>
               <td className="px-3 py-2" onClick={(e) => e.stopPropagation()}>
                 <ConfirmCell slip={r.slip} action={confirmAction?.(r)} />
               </td>

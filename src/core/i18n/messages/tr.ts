@@ -1036,6 +1036,7 @@ export const tr = {
     },
   },
   payroll: {
+    notes: "Açıklama (ek ödeme / kesinti)",
     backToVessels: "Gemiler",
     vesselSubtitle: "{p} maaş listesi",
     cardPeriod: "{p} bordrosu",

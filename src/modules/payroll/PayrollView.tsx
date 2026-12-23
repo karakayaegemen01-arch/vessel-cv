@@ -19,7 +19,7 @@ import { buildXlsx, downloadBlob, type Cell } from "@/lib/xlsx/writeXlsx";
 import { AttachedFileViewer } from "@/modules/files/AttachedFileViewer";
 import { readAttachedFile } from "@/modules/files/fileUtils";
 import { downloadAllotmentPdf, downloadPayslipPdf, downloadPeriodPdf, type PeriodRow } from "./pdf";
-import { ConfirmCell, PayrollListTable, type ListRow } from "./PayrollListTable";
+import { adjustmentNotes, ConfirmCell, PayrollListTable, type ListRow } from "./PayrollListTable";
 import { money2, PaymentBadge, PayslipCard } from "./PayslipCard";
 import {
   addPayrollItem,
@@ -97,6 +97,7 @@ export function PayrollView() {
       t("payroll.line.travel_expense"),
       t("payroll.otherShort"),
       t("payroll.net"),
+      t("payroll.notes"),
       t("payroll.allotment"),
       t("payroll.recipient"),
       t("payroll.allotmentIban"),
@@ -122,6 +123,9 @@ export function PayrollView() {
         travelOther.length ? [travelMain ? `${travelMain} ${r.data.currency}` : "", ...travelOther].filter(Boolean).join(" + ") : travelMain || null,
         r2(s.otherAdd - s.otherDed) || null,
         r.data.net,
+        adjustmentNotes(r.data, t, (n, cur) => `${n.toFixed(2)} ${cur}`)
+          .map((n) => `${n.text} (${n.amount})`)
+          .join("; "),
         r.data.allotment?.amount ?? null,
         r.data.allotment?.recipientName,
         r.data.allotment?.iban,
@@ -136,7 +140,7 @@ export function PayrollView() {
       {
         name: sheetName,
         rows: [head, ...body],
-        widths: [24, 8, 16, 6, 8, 12, 11, 11, 12, 11, 12, 12, 22, 30, 12, 30, 28, 12],
+        widths: [24, 8, 16, 6, 8, 12, 11, 11, 12, 11, 12, 60, 12, 22, 30, 12, 30, 28, 12],
         boldRows: [0],
       },
     ]);
